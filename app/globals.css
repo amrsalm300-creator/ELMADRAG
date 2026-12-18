@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* هوية المدرج: «ليلة الماتش». الليلي هو الأساسي */
+:root,
+[data-theme="night"] {
+  --surface: #0b1426;
+  --surface-raised: #16233d;
+  --surface-sunken: #070e1b;
+  --line: #24344f;
+  --ink: #f4f6fa;
+  --ink-muted: #a3afc4;
+  --floodlight: #ffd23f;
+  --floodlight-ink: #ffd23f;
+  --on-floodlight: #0b1426;
+  --stadium: #16233d;
+  --pitch: #2bd576;
+  --live: #ff4d5e;
+  --card-yellow: #ffd23f;
+  --card-red: #ff4d5e;
+  --focus-ring: #ffd23f;
+}
+
+[data-theme="day"] {
+  --surface: #f4f6fa;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8ecf4;
+  --line: #d5dce8;
+  --ink: #0b1426;
+  --ink-muted: #4a5873;
+  --floodlight-ink: #8a6a00;
+  --stadium: #0b1426;
+  --pitch: #0f7a43;
+  --live: #d11f35;
+  --card-yellow: #e8b400;
+  --card-red: #d11f35;
+  --focus-ring: #0b1426;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-floodlight: var(--floodlight);
+  --color-floodlight-ink: var(--floodlight-ink);
+  --color-on-floodlight: var(--on-floodlight);
+  --color-stadium: var(--stadium);
+  --color-pitch: var(--pitch);
+  --color-live: var(--live);
+  --color-card-yellow: var(--card-yellow);
+  --color-card-red: var(--card-red);
+  --font-sans: var(--font-cairo), system-ui, sans-serif;
+  --font-display: var(--font-lalezar), var(--font-cairo), sans-serif;
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
