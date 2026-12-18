@@ -42,3 +42,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# identity guide source (lives in the Claude artifact)
+elmadrag-ds/
