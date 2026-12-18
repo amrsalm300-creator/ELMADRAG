@@ -1,4 +1,4 @@
-# المدرج · elmadrag
+﻿# المدرج · elmadrag
 
 موقع كورة بيتكلم من مكان المشجع. **صوت الكرة .. نبض المدرج.**
 
@@ -17,7 +17,7 @@ npm run dev
 
 - **الألوان:** كحلي ليلة الماتش وأخضر ليموني، ومتعرّفة كمتغيرات CSS في `app/globals.css`. كلها متاحة في Tailwind، زي `bg-surface` و`bg-surface-raised` و`text-ink` و`text-ink-muted` و`bg-lime` و`text-on-lime` و`bg-live`.
 - **الخطوط:** Lalezar للعناوين والنتايج (`font-display`)، وCairo لباقي النصوص (`font-sans`)، والاتنين بيتحمّلوا بـ `next/font` في `app/layout.tsx`.
-- **الشعار:** في `components/Logo.tsx`. ده نسخة SVG مؤقتة لحد ما نحط ملف اللوجو الأصلي.
+- **الشعار:** اللوجو الرسمي في `public/brand/elmadrag-logo.webp` (نسخة مصغّرة للموقع، والأصلي جنبه)، وبيتعرض من `components/Logo.tsx`.
 
 ## هيكل الصفحة الرئيسية
 

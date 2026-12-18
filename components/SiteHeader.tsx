@@ -6,13 +6,13 @@ import { nav } from "@/lib/sample-data";
 export function SiteHeader() {
   return (
     <header className="stadium-glow">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pt-5 pb-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-start">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pt-5 pb-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
         <div className="hidden items-center gap-2 text-xs text-ink-muted md:flex">
           <CalendarIcon className="size-4 text-lime" />
           <TodayDate />
         </div>
         <a href="#" aria-label="المدرج، الرئيسية">
-          <Logo size="lg" tagline />
+          <Logo size="lg" priority />
         </a>
         <ul className="hidden items-center justify-end gap-3 text-ink md:flex">
           {socials.map(({ name, Icon }) => (

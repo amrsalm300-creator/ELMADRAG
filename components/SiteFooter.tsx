@@ -38,7 +38,7 @@ export function SiteFooter() {
           </div>
         ))}
         <div className="md:border-s md:border-line md:ps-8">
-          <Logo tagline />
+          <Logo />
         </div>
       </div>
       <div className="border-t border-line">
