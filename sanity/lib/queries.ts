@@ -34,6 +34,15 @@ export const LATEST_EGYPT_STANDINGS_QUERY = defineQuery(`
     }
 `);
 
+export const MATCH_DAY_QUERY = defineQuery(`
+  *[_type == "matchDay" && matchDate == $date]
+    | order(kickoffAt asc) {
+      _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
+      kickoffAt, status, homeScore, awayScore, liveMinute,
+      providerUpdatedAt, sourceUrl
+    }
+`);
+
 export const SEARCH_POSTS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current) && publishedAt <= now() && (
     title match $pattern || excerpt match $pattern || category->title match $pattern
