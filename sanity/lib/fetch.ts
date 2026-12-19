@@ -156,6 +156,8 @@ export const getLatestEgyptStandings = async (): Promise<PublishedStandings | nu
     slug: article.slug,
     publishedAt: article.publishedAt,
     rows,
+    sourceName: article.standingsSource,
+    sourceUrl: article.standingsSourceUrl,
   };
 };
 
