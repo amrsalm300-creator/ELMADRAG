@@ -1,52 +1,40 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
-import { KeeperCard, MatchCredits, MatchHeader, TeamBoard } from "@/components/MatchRatings";
-import { SectionTitle } from "@/components/ui";
-import { keepers, match, matchExcluded, matchRatings } from "@/lib/ratings/match-data";
-import { MATCH_RATING } from "@/lib/ratings/match-score";
+import { ContentPage } from "@/components/ContentPage";
+import { arabicSlug } from "@/lib/match-day";
+import { getMatchByProviderId } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "تقييم المدرج لكل لاعب في الماتش | المدرج" };
+export const metadata: Metadata = { title: "تفاصيل المباراة | المدرج" };
 
-export function generateStaticParams() {
-  return [{ slug: match.slug }];
+async function MatchContents({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const match = await getMatchByProviderId(slug);
+  if (!match) notFound();
+  const format = new Intl.NumberFormat("ar-EG");
+  const kickoff = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" }).format(new Date(match.kickoffAt));
+  const status = match.status === "finished" ? "انتهت" : match.status === "inProgress" ? match.liveMinute ? `مباشر · ${match.liveMinute}` : "مباشر" : match.status === "postponed" ? "مؤجلة" : "لم تبدأ";
+  const result = match.homeScore !== undefined && match.awayScore !== undefined
+    ? `${format.format(match.homeScore)} - ${format.format(match.awayScore)}`
+    : new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(match.kickoffAt));
+
+  return <div className="space-y-4">
+    <section className="rounded-2xl border border-line bg-surface-raised p-5 text-center sm:p-8" dir="rtl">
+      <p className="text-sm font-semibold text-ink-muted">{match.competition}</p>
+      <p className="mt-2 text-sm text-ink-muted">{kickoff} · {status}</p>
+      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-8">
+        <a href={`/teams/${encodeURIComponent(arabicSlug(match.homeTeam))}`} className="font-display text-lg text-ink hover:text-lime sm:text-2xl">{match.homeTeam}</a>
+        <span className="font-display text-3xl text-lime tabular-nums">{result}</span>
+        <a href={`/teams/${encodeURIComponent(arabicSlug(match.awayTeam))}`} className="font-display text-lg text-ink hover:text-lime sm:text-2xl">{match.awayTeam}</a>
+      </div>
+    </section>
+    <p className="rounded-xl border border-line bg-surface-raised p-4">تقييمات اللاعبين وإحصاءات الموسم غير متاحة لهذه المباراة من مصدر معتمد حاليًا، لذلك لا نعرض أرقامًا تقديرية.</p>
+    {match.sourceUrl && <a href={match.sourceUrl} target="_blank" rel="noreferrer" className="font-bold text-lime underline">مصدر تفاصيل المباراة</a>}
+  </div>;
 }
 
-export default async function MatchRatingsPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  if (slug !== match.slug) notFound();
-
-  const home = matchRatings.filter((p) => p.team === match.home);
-  const away = matchRatings.filter((p) => p.team === match.away);
-
-  return (
-    <>
-      <SiteHeader active="/matches" />
-      <main className="mx-auto w-full max-w-4xl flex-1 space-y-4 px-4 pb-10">
-        <SectionTitle>تقييم كل لاعب في الماتش</SectionTitle>
-        <MatchHeader match={match} />
-        <p className="text-sm leading-7 text-ink-muted">
-          {matchRatings.length} لاعب عدّوا حد الـ {MATCH_RATING.minMinutes} دقيقة وداخلين التقييم، و{matchExcluded} لعبوا أقل من كده فمش داخلين المقارنة.
-        </p>
-        <p className="text-sm leading-7 text-ink-muted">
-          الدرجة بتستخدم توزيع الموسم لنفس المركز للمقارنة، لكن الأرقام المعروضة هنا للماتش ده بس.
-        </p>
-        <p className="text-sm leading-7 text-ink-muted">
-          خد بالك: ده ماتش واحد. العينة صغيرة، والأرقام الهجومية هي اللي بتحرك السكور أكتر من أي حاجة، فالسكور
-          هنا بيوصف الماتش ده، ومش حكم على مستوى اللاعب في الموسم.
-        </p>
-        <TeamBoard team={match.home} players={home} />
-        <TeamBoard team={match.away} players={away} />
-        <section className="space-y-2">
-          <h2 className="font-display text-xl text-lime">حراس المرمى</h2>
-          {keepers.map((k) => (
-            <KeeperCard key={k.name} keeper={k} />
-          ))}
-        </section>
-        <MatchCredits match={match} />
-      </main>
-      <SiteFooter />
-    </>
-  );
+export default function MatchPage({ params }: { params: Promise<{ slug: string }> }) {
+  return <ContentPage title="تفاصيل المباراة" active="/matches">
+    <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تفاصيل المباراة...</p>}><MatchContents params={params} /></Suspense>
+  </ContentPage>;
 }
