@@ -11,6 +11,24 @@ export type CategoryRef = { title: string; slug: string };
 
 export type Category = CategoryRef & { _id: string; description?: string; count?: number };
 
+export type MatchStatus = "scheduled" | "inProgress" | "finished" | "postponed";
+
+export type MatchDayItem = {
+  _id: string;
+  providerEventId: string;
+  matchDate: string;
+  competition: string;
+  homeTeam: string;
+  awayTeam: string;
+  kickoffAt: string;
+  status: MatchStatus;
+  homeScore?: number;
+  awayScore?: number;
+  liveMinute?: string;
+  providerUpdatedAt?: string;
+  sourceUrl?: string;
+};
+
 export type PostCard = {
   _id: string;
   title: string;
