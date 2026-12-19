@@ -7,6 +7,7 @@ import {
   CATEGORY_WITH_POSTS_QUERY,
   LATEST_EGYPT_STANDINGS_QUERY,
   LATEST_POSTS_QUERY,
+  MATCH_DAY_QUERY,
   POST_QUERY,
   POST_SLUGS_QUERY,
   SEARCH_POSTS_QUERY,
@@ -14,6 +15,7 @@ import {
 import type {
   Category,
   CategoryWithPosts,
+  MatchDayItem,
   Post,
   PostCard,
   PublishedStandings,
@@ -67,6 +69,9 @@ function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
   const teamsAreUnique = new Set(rows.map((row) => row.team)).size === rows.length;
   return positionsAreComplete && teamsAreUnique ? rows : null;
 }
+
+export const getMatchDay = (date: string) =>
+  sanityFetchLatest<MatchDayItem[]>(MATCH_DAY_QUERY, { date }, []);
 
 export const getCategories = () => sanityFetch<Category[]>(CATEGORIES_QUERY, {}, []);
 
