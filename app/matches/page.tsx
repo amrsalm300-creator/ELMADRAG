@@ -4,9 +4,8 @@ import { connection } from "next/server";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { matchDayWindowDates, getMatchDay } from "@/lib/match-day";
+import { matchDayWindowDates } from "@/lib/match-day";
 import { getMatchDay } from "@/sanity/lib/fetch";
-
 export const metadata: Metadata = { title: "المباريات اليوم والأمس وغدًا | المدرج" };
 
 async function ResultsPanel() {
