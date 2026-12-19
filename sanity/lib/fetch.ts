@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { arabicTeamName, dateInCairo, offsetDate } from "@/lib/match-day";
+import { arabicCompetitionName, arabicTeamName, dateInCairo, offsetDate } from "@/lib/match-day";
 import { client } from "./client";
 import { isSanityConfigured } from "../env";
 import {
@@ -61,7 +61,7 @@ function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
     if (!Number.isSafeInteger(row.position) || row.position < 1 || !row.team.trim()) return [];
     const numericValues = [row.played, row.won, row.drawn, row.lost, row.goalsFor, row.goalsAgainst, row.points];
     if (numericValues.some((value) => value !== undefined && (!Number.isSafeInteger(value) || value < 0))) return [];
-    return [{ ...row, team: arabicTeamName(row.team) }];
+    return [{ ...row, team: arabicTeamName(row.team, article.title) }];
   }).sort((a, b) => a.position - b.position);
   const structuredComplete = structured.length >= 2 && structured.every((row, index) => row.position === index + 1);
   const structuredTeamsUnique = new Set(structured.map((row) => row.team)).size === structured.length;
@@ -73,7 +73,7 @@ function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
     if (!match) return [];
 
     const position = Number(match[1]);
-    const team = arabicTeamName(match[2].trim());
+    const team = arabicTeamName(match[2].trim(), article.title);
     const points = Number(match[3]);
     if (!Number.isSafeInteger(position) || position < 1 || !team || !Number.isSafeInteger(points) || points < 0) {
       return [];
@@ -87,11 +87,12 @@ function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
   return positionsAreComplete && teamsAreUnique ? rows : null;
 }
 
+// كل اسم فريق بيتحوّل للعربي في سياق مسابقته، عشان الأسماء الملتبسة تتحل صح.
 const toArabicMatch = (match: MatchDayItem): MatchDayItem => ({
   ...match,
-  competition: arabicTeamName(match.competition),
-  homeTeam: arabicTeamName(match.homeTeam),
-  awayTeam: arabicTeamName(match.awayTeam),
+  competition: arabicCompetitionName(match.competition),
+  homeTeam: arabicTeamName(match.homeTeam, match.competition),
+  awayTeam: arabicTeamName(match.awayTeam, match.competition),
 });
 
 export const getMatchDay = async (date: string) =>
@@ -117,7 +118,7 @@ export const getSeasonPlayerRatings = async () => {
       ...record,
       player: arabicTeamName(record.player),
       club: arabicTeamName(record.club),
-      league: arabicTeamName(record.league),
+      league: arabicCompetitionName(record.league),
     }));
 };
 
@@ -125,7 +126,7 @@ export const getSportsCompetitions = async () => {
   const competitions = await sanityFetch<SportsCompetition[]>(SPORTS_COMPETITIONS_QUERY, {}, []);
   return competitions.map((competition) => ({
     ...competition,
-    title: arabicTeamName(competition.title),
+    title: arabicCompetitionName(competition.title),
     standings: competition.standings.map((row) => ({ ...row, team: arabicTeamName(row.team) })),
   }));
 };
@@ -134,7 +135,7 @@ export const getSportCompetition = async (slug: string) => {
   const competition = await sanityFetch<SportsCompetition | null>(SPORT_COMPETITION_QUERY, { slug }, null);
   return competition ? {
     ...competition,
-    title: arabicTeamName(competition.title),
+    title: arabicCompetitionName(competition.title),
     standings: competition.standings.map((row) => ({ ...row, team: arabicTeamName(row.team) })),
   } : null;
 };
