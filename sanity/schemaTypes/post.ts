@@ -36,6 +36,17 @@ export const postType = defineType({
       ],
     }),
     defineField({
+      name: "standingsSource",
+      title: "مصدر جدول الترتيب",
+      description: "اسم المصدر اللي أرقام الجدول منقولة منه، زي Flashscore.",
+      type: "string",
+    }),
+    defineField({
+      name: "standingsSourceUrl",
+      title: "رابط مصدر الجدول",
+      type: "url",
+    }),
+    defineField({
       name: "leagueTable",
       title: "جدول ترتيب الدوري",
       description: "بيانات جدول قابلة للعرض كجدول واضح بدل قائمة نصية.",
