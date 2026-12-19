@@ -4,16 +4,19 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleGrid, ArticleView } from "@/components/Articles";
 import { SectionTitle } from "@/components/ui";
-import { getPost } from "@/sanity/lib/fetch";
+import { getPost, getPostSlugs } from "@/sanity/lib/fetch";
 import { urlFor } from "@/sanity/lib/image";
 
-/**
- * مفيش generateStaticParams هنا بقصد: المقال اللي بيتنشر في Sanity لازم يفتح على طول
- * من غير ما نعمل deploy جديد. الكاش شغال على مستوى الطلب نفسه (use cache في sanity/lib/fetch).
- */
+const PLACEHOLDER = "__placeholder__";
+
+export async function generateStaticParams() {
+  const slugs = await getPostSlugs();
+  return slugs.length > 0 ? slugs : [{ slug: PLACEHOLDER }];
+}
+
 export async function generateMetadata({ params }: PageProps<"/articles/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPost(slug);
+  const post = slug === PLACEHOLDER ? null : await getPost(slug);
   if (!post) return { title: "المدرج" };
   return {
     title: `${post.title} | المدرج`,
@@ -26,6 +29,8 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
 
 export default async function ArticlePage({ params }: PageProps<"/articles/[slug]">) {
   const { slug } = await params;
+  if (slug === PLACEHOLDER) notFound();
+
   const post = await getPost(slug);
   if (!post) notFound();
 
