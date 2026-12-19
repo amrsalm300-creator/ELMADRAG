@@ -54,9 +54,9 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
           className="object-cover"
         />
       )}
-      <div className="absolute inset-0 bg-linear-to-l from-ink/95 via-ink/75 to-ink/10" aria-hidden="true" />
+      <div className="absolute inset-0 bg-linear-to-l from-surface/95 via-surface/75 to-surface/10" aria-hidden="true" />
 
-      <div className="relative flex max-w-xl flex-col items-start justify-center gap-4 p-7 text-surface md:p-9">
+      <div className="relative flex max-w-xl flex-col items-start justify-center gap-4 p-7 text-ink md:p-9">
         <span className="inline-flex items-center gap-2 rounded-full bg-lime px-3 py-1 text-sm font-bold text-on-lime">
           <BoltIcon className="size-4" />
           {post.category?.title ?? "مقال"}
@@ -64,7 +64,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
         <h1 className="font-display text-3xl leading-snug md:text-4xl" aria-live="polite">
           {post.title}
         </h1>
-        {post.excerpt && <p className="line-clamp-2 text-sm leading-7 text-surface/80 md:text-base">{post.excerpt}</p>}
+        {post.excerpt && <p className="line-clamp-2 text-sm leading-7 text-ink/80 md:text-base">{post.excerpt}</p>}
         <div className="flex flex-wrap items-center gap-4">
           <Link
             href={`/articles/${post.slug}`}
@@ -72,7 +72,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
           >
             اقرأ المقال
           </Link>
-          <time dateTime={post.publishedAt} className="text-sm text-surface/70">
+          <time dateTime={post.publishedAt} className="text-sm text-ink/70">
             {dateFmt.format(new Date(post.publishedAt))}
           </time>
         </div>
@@ -85,10 +85,10 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
                 aria-label={`المقال ${itemIndex + 1}: ${item.title}`}
                 aria-pressed={itemIndex === index}
                 onClick={() => setIndex(itemIndex)}
-                className={`h-2.5 rounded-full transition-all ${itemIndex === index ? "w-7 bg-lime" : "w-2.5 bg-surface/50 hover:bg-surface/80"}`}
+                className={`h-2.5 rounded-full transition-all ${itemIndex === index ? "w-7 bg-lime" : "w-2.5 bg-ink/50 hover:bg-ink/80"}`}
               />
             ))}
-            <span className="ms-2 text-xs tabular-nums text-surface/70">{index + 1} / {posts.length}</span>
+            <span className="ms-2 text-xs tabular-nums text-ink/70">{index + 1} / {posts.length}</span>
           </div>
         )}
       </div>
@@ -99,7 +99,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
             type="button"
             onClick={() => go(-1)}
             aria-label="المقال التالي"
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-ink/60 p-2 text-surface transition-colors hover:bg-lime hover:text-on-lime"
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-surface/70 p-2 text-ink transition-colors hover:bg-lime hover:text-on-lime"
           >
             <ChevronRight className="size-5" />
           </button>
@@ -107,7 +107,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
             type="button"
             onClick={() => go(1)}
             aria-label="المقال السابق"
-            className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-ink/60 p-2 text-surface transition-colors hover:bg-lime hover:text-on-lime"
+            className="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-surface/70 p-2 text-ink transition-colors hover:bg-lime hover:text-on-lime"
           >
             <ChevronLeft className="size-5" />
           </button>
