@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "match-day:sync": "node scripts/sync-match-day.mjs"
   },
   "dependencies": {
     "@sanity/client": "^8.18.0",
