@@ -1,0 +1,109 @@
+"use client";
+
+import { useState } from "react";
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import { CalendarIcon } from "./Icons";
+import { matchTimeFormatter, teamNameArabic, type MatchDayItem, type MatchDayWindow } from "@/lib/match-day";
+
+const labels = {
+  today: "مباريات اليوم",
+  yesterday: "مباريات الأمس",
+  tomorrow: "مباريات غدًا",
+} as const;
+
+type DayKey = keyof typeof labels;
+
+function displayFor(match: MatchDayItem) {
+  if (match.status === "inProgress" && match.homeScore !== undefined && match.awayScore !== undefined && match.liveMinute) {
+    return { primary: `${match.homeScore} - ${match.awayScore}`, secondary: match.liveMinute, live: true };
+  }
+  if (match.status === "finished" && match.homeScore !== undefined && match.awayScore !== undefined) {
+    return { primary: `${match.homeScore} - ${match.awayScore}`, secondary: "انتهت", live: false };
+  }
+  return { primary: matchTimeFormatter.format(new Date(match.kickoffAt)), secondary: "بتوقيت القاهرة", live: false };
+}
+
+function MatchRow({ match }: { match: MatchDayItem }) {
+  const display = displayFor(match);
+  return (
+    <li className="match-ticker-row grid h-[66px] grid-cols-[1fr_66px_1fr] items-center gap-2 border-b border-line/80 px-3 last:border-b-0" dir="rtl">
+      <span className="truncate text-center text-xs font-bold leading-5">{teamNameArabic[match.homeTeam] ?? match.homeTeam}</span>
+      <span className="flex flex-col items-center justify-center gap-0.5 text-center">
+        <span className={`whitespace-nowrap font-display text-lg leading-none tabular-nums ${display.live ? "text-live" : "text-ink"}`}>
+          {display.primary}
+        </span>
+        <span className={`whitespace-nowrap text-[10px] leading-none ${display.live ? "font-bold text-live" : "text-ink-muted"}`}>
+          {display.secondary}
+        </span>
+      </span>
+      <span className="truncate text-center text-xs font-bold leading-5">{teamNameArabic[match.awayTeam] ?? match.awayTeam}</span>
+    </li>
+  );
+}
+
+function AutoTicker({ items, day }: { items: MatchDayItem[]; day: DayKey }) {
+  if (items.length === 0) {
+    return <p className="flex h-[88px] items-center justify-center rounded-lg border border-dashed border-line px-3 text-center text-sm text-ink-muted">مفيش مباريات مسجلة في هذا اليوم.</p>;
+  }
+  if (items.length === 1) return <ul aria-label={labels[day]}><MatchRow match={items[0]} /></ul>;
+
+  return (
+    <div className="match-ticker-viewport h-[66px] overflow-hidden rounded-lg" aria-label={`${labels[day]}، قائمة تتحرك تلقائيًا`}>
+      <div
+        className="match-ticker-track"
+        style={{
+          "--ticker-distance": `${items.length * 66}px`,
+          "--ticker-duration": `${items.length * 3.2}s`,
+        } as CSSProperties}
+      >
+        {[0, 1].map((copy) => (
+          <ul key={copy} aria-hidden={copy === 1}>
+            {items.map((item) => <MatchRow key={`${copy}-${item._id}`} match={item} />)}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function MatchesPanel({ window }: { window: MatchDayWindow }) {
+  const [day, setDay] = useState<DayKey>("today");
+  const items = window[day];
+  const updateTimestamp = items.find((item) => item.providerUpdatedAt)?.providerUpdatedAt;
+  const updatedAt = updateTimestamp
+    ? new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(updateTimestamp))
+    : "";
+
+  return (
+    <aside className="flex h-full min-h-[320px] flex-col rounded-xl border border-line bg-surface-raised p-3 md:p-4" aria-label="مباريات اليوم والأمس وغدًا">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-lg text-lime">
+          <span aria-hidden="true" className="text-xl">⚽</span>{labels[day]}
+        </h2>
+        {day === "today" && <span className="rounded-full bg-live/15 px-2 py-0.5 text-[10px] font-bold text-live">مباشر</span>}
+      </div>
+      <div className="mb-3 grid grid-cols-3 gap-1" role="tablist" aria-label="اختيار يوم المباريات">
+        {(Object.keys(labels) as DayKey[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={day === key}
+            onClick={() => setDay(key)}
+            className={`rounded-md px-1 py-1.5 text-[11px] font-bold transition-colors ${day === key ? "bg-lime text-on-lime" : "bg-surface text-ink-muted hover:text-lime"}`}
+          >
+            {key === "today" ? "اليوم" : key === "yesterday" ? "الأمس" : "غدًا"}
+          </button>
+        ))}
+      </div>
+      <div className="min-h-[88px] flex-1">
+        <AutoTicker items={items} day={day} />
+      </div>
+      <p className="mt-2 min-h-4 text-[10px] text-ink-muted">{updatedAt ? `آخر تحديث ${updatedAt} · القاهرة` : "لا يوجد تحديث مسجل لهذا اليوم"}</p>
+      <Link href="/matches" className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-sm font-bold text-lime hover:bg-surface">
+        <CalendarIcon className="size-4" /> جميع المباريات
+      </Link>
+    </aside>
+  );
+}
