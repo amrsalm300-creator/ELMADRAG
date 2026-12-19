@@ -1,4 +1,5 @@
 import type { PostCard } from "@/sanity/lib/types";
+import { resolveCompetitionName, resolveTeamName } from "@/lib/team-names";
 
 export type MatchStatus = "scheduled" | "inProgress" | "finished" | "postponed";
 
@@ -53,64 +54,40 @@ export const matchTimeFormatter = new Intl.DateTimeFormat("ar-EG", {
   minute: "2-digit",
 });
 
-const arabicLetterNames: Record<string, string> = {
-  A: "إيه", B: "بي", C: "سي", D: "دي", E: "إي", F: "إف", G: "جي", H: "إتش", I: "آي", J: "جاي",
-  K: "كي", L: "إل", M: "إم", N: "إن", O: "أو", P: "بي", Q: "كيو", R: "آر", S: "إس", T: "تي",
-  U: "يو", V: "في", W: "دبليو", X: "إكس", Y: "واي", Z: "زد",
-};
-
-const arabicLetters: Record<string, string> = {
-  a: "ا", b: "ب", c: "ك", d: "د", e: "ي", f: "ف", g: "ج", h: "ه", i: "ي", j: "ج", k: "ك",
-  l: "ل", m: "م", n: "ن", o: "و", p: "ب", q: "ك", r: "ر", s: "س", t: "ت", u: "و", v: "ف",
-  w: "و", x: "كس", y: "ي", z: "ز",
-};
-
-const arabicDigraphs: [string, string][] = [
-  ["tch", "تش"], ["sch", "ش"], ["tion", "شن"], ["sion", "جن"], ["sh", "ش"], ["ch", "تش"],
-  ["th", "ث"], ["kh", "خ"], ["gh", "غ"], ["ph", "ف"], ["qu", "ك"], ["ck", "ك"],
-  ["ng", "نغ"], ["ee", "ي"], ["oo", "و"], ["ou", "او"], ["ow", "او"], ["ai", "اي"],
-  ["ay", "اي"], ["ea", "ي"], ["ie", "ي"], ["oa", "و"], ["oi", "وي"], ["oy", "وي"],
-  ["au", "او"], ["aw", "او"], ["wr", "ر"], ["wh", "و"], ["ps", "بس"],
-];
-
-const arabicDigits: Record<string, string> = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
-
-function transliterateLatinRun(value: string): string {
-  const normalized = value
-    .replace(/[Ææ]/g, "ae").replace(/[Œœ]/g, "oe").replace(/[Øø]/g, "o").replace(/[Łł]/g, "l")
-    .replace(/[ĐđÐð]/g, "d").replace(/[Þþ]/g, "th").replace(/ß/g, "ss")
-    .normalize("NFKD").replace(/\p{M}/gu, "");
-
-  if (/^[A-Z]{2,5}$/.test(value)) return [...value].map((letter) => arabicLetterNames[letter]).join(" ");
-
-  const word = normalized.toLowerCase();
-  let result = "";
-  for (let index = 0; index < word.length;) {
-    const digraph = arabicDigraphs.find(([latin]) => word.startsWith(latin, index));
-    if (digraph) {
-      result += digraph[1];
-      index += digraph[0].length;
-      continue;
-    }
-    const character = word[index];
-    if (character === "c" && /[eiy]/.test(word[index + 1] ?? "")) result += "س";
-    else if (character === "g" && /[eiy]/.test(word[index + 1] ?? "")) result += "ج";
-    else result += arabicLetters[character] ?? character;
-    index += 1;
-  }
-  return result.replace(/\p{Script=Latin}/gu, (character) => arabicLetters[character.toLowerCase()] ?? "ي");
+/** بيستخدم قاموس الأسماء العربي المنسّق، والنقل الحرفي فقط للأسماء اللي مش في القاموس. */
+export function arabicTeamName(name: string, competition?: string): string {
+  return resolveTeamName(name, competition);
 }
 
-/** Converts every Latin-script run in incoming team data to Arabic at the data boundary. */
-export function arabicTeamName(name: string): string {
-  return name
-    .replace(/\p{Script=Latin}+/gu, transliterateLatinRun)
-    .replace(/[0-9]/g, (digit) => arabicDigits[digit])
-    .replace(/\p{Script=Latin}/gu, (character) => arabicLetters[character.toLowerCase()] ?? "ي");
+/** اسم المسابقة بالعربي من نفس القاموس. */
+export function arabicCompetitionName(name: string): string {
+  return resolveCompetitionName(name);
 }
 
 export function arabicSlug(name: string): string {
-  return arabicTeamName(name).normalize("NFKC").replace(/[^\p{Script=Arabic}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  const arabic = arabicTeamName(name).normalize("NFKC");
+  const slug = arabic.replace(/[^\p{Script=Arabic}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  if (slug) return slug;
+  return name.normalize("NFKC").replace(/[^\p{Script=Arabic}\p{Script=Latin}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+}
+
+/**
+ * بيفك ترميز الـ slug اللي بيوصل في الرابط (مرة أو مرتين لو اترمّز مرتين)
+ * قبل ما يستخدم في العنوان أو البحث في البيانات.
+ */
+export function decodeRouteSlug(value: string): string {
+  let current = value;
+  for (let pass = 0; pass < 2; pass += 1) {
+    if (!/%[0-9A-Fa-f]{2}/u.test(current)) break;
+    try {
+      const decoded = decodeURIComponent(current);
+      if (decoded === current) break;
+      current = decoded;
+    } catch {
+      break;
+    }
+  }
+  return current;
 }
 
 export function teamPostsBySlug(posts: PostCard[], slugFragment: string) {
