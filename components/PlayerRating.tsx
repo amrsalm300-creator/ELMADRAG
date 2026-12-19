@@ -34,7 +34,18 @@ export function RatingMethodology() {
         <li>أقل حد {RATING.minMinutes} دقيقة (10 ماتشات كاملة) علشان مشاركة بديل ما تتصدّرش الجدول.</li>
         <li>تاريخ النادي واسمه مش بيدخل الحساب. الموسم الحالي بس هو اللي بيتقيّم.</li>
       </ul>
-      <p className="mt-4 border-t border-line pt-4 text-xs leading-6 text-ink-muted">
+      <p className="mt-4 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm leading-6 text-ink">
+        البيانات من{" "}
+        <a className="font-bold text-lime underline decoration-dotted" href="https://fbref.com/">
+          FBref
+        </a>{" "}
+        ومصدرها الأصلي{" "}
+        <a className="font-bold text-lime underline decoration-dotted" href="https://www.optasports.com/">
+          أوبتا (Opta)
+        </a>
+        . شكرًا لهم على البيانات. التقييم نفسه حساب المدرج من الأرقام دي، ومش تقييم منشور من FBref ولا من أوبتا.
+      </p>
+      <p className="mt-2 text-xs leading-6 text-ink-muted">
         الأرقام: {RATING.sourceName} —{" "}
         <a className="text-lime underline decoration-dotted" href={RATING.sourceUrl}>
           جدول الموسم

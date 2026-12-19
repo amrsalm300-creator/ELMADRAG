@@ -4,18 +4,14 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleGrid, CategoryNav } from "@/components/Articles";
 import { SectionTitle } from "@/components/ui";
-import { getCategories, getCategorySlugs, getCategoryWithPosts } from "@/sanity/lib/fetch";
+import { getCategories, getCategoryWithPosts } from "@/sanity/lib/fetch";
 
-const PLACEHOLDER = "__placeholder__";
-
-export async function generateStaticParams() {
-  const slugs = await getCategorySlugs();
-  return slugs.length > 0 ? slugs : [{ slug: PLACEHOLDER }];
-}
-
+/**
+ * نفس السبب بتاع صفحة المقال: تصنيف جديد يتعمل في Sanity لازم يفتح من غير deploy.
+ */
 export async function generateMetadata({ params }: PageProps<"/category/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const category = slug === PLACEHOLDER ? null : await getCategoryWithPosts(slug);
+  const category = await getCategoryWithPosts(slug);
   return category
     ? { title: `${category.title} | المدرج`, description: category.description }
     : { title: "المدرج" };
@@ -23,8 +19,6 @@ export async function generateMetadata({ params }: PageProps<"/category/[slug]">
 
 export default async function CategoryPage({ params }: PageProps<"/category/[slug]">) {
   const { slug } = await params;
-  if (slug === PLACEHOLDER) notFound();
-
   const [category, categories] = await Promise.all([getCategoryWithPosts(slug), getCategories()]);
   if (!category) notFound();
 

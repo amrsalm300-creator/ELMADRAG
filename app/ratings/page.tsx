@@ -22,7 +22,7 @@ export default function RatingsPage() {
         <RatingMethodology />
         <RatingBoard players={ratings} />
         <p className="pt-2 text-xs leading-6 text-ink-muted">
-          ده بايلوت على مركز واحد ودوري واحد. لما نوسّعه، هيدخل كل مركز لوحده بمقارنة بين لاعبيه هو، ونفس
+          البيانات: FBref · أوبتا. التقييم: المدرج. ده بايلوت على مركز واحد ودوري واحد. لما نوسّعه، هيدخل كل مركز لوحده بمقارنة بين لاعبيه هو، ونفس
           البنود هتفضل ظاهرة للقاريء.
         </p>
       </main>
