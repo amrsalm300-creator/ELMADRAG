@@ -60,6 +60,7 @@ export const teamNameArabic: Record<string, string> = {
   "Barcelona": "برشلونة",
   "Bayern Munich": "بايرن ميونخ",
   "Brentford": "برينتفورد",
+  "Borussia Mönchengladbach": "بوروسيا مونشنغلادباخ",
   "Chelsea": "تشيلسي",
   "Crystal Palace": "كريستال بالاس",
   "Coventry City": "كوفنتري",
