@@ -4,6 +4,7 @@ import { PortableText, type PortableTextComponents } from "next-sanity";
 import { urlFor } from "@/sanity/lib/image";
 import type { Category, Post, PostCard } from "@/sanity/lib/types";
 import { ChevronLeft } from "./Icons";
+import { BidiSafeTitle } from "./BidiSafeTitle";
 import { Tag } from "./ui";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
@@ -42,7 +43,7 @@ export function ArticleCard({ post }: { post: PostCard }) {
         )}
         <h3 className="text-lg font-bold leading-snug">
           <Link href={`/articles/${post.slug}`} prefetch={true} className="hover:text-lime">
-            {post.title}
+            <BidiSafeTitle title={post.title} />
           </Link>
         </h3>
         {post.excerpt && <p className="line-clamp-2 text-sm text-ink-muted">{post.excerpt}</p>}
@@ -146,7 +147,7 @@ export function ArticleView({ post }: { post: Post }) {
         )}
       </nav>
       {post.category && <Tag>{post.category.title}</Tag>}
-      <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl">{post.title}</h1>
+      <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl"><BidiSafeTitle title={post.title} /></h1>
       <p className="mt-3 text-sm text-ink-muted">
         {post.author && <>بقلم {post.author} · </>}
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
