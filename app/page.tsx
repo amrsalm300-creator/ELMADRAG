@@ -6,8 +6,8 @@ import { HomeEditorial, Standings } from "@/components/HomeSections";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { Newsletter } from "@/components/Newsletter";
 import { SiteFooter } from "@/components/SiteFooter";
-import { getCategories, getCategoryWithPosts, getLatestEgyptStandings, getLatestPosts } from "@/sanity/lib/fetch";
-import { matchDayWindowDates, getMatchDay } from "@/lib/match-day";
+import { getCategories, getCategoryWithPosts, getLatestEgyptStandings, getLatestPosts, getMatchDay } from "@/sanity/lib/fetch";
+import { matchDayWindowDates } from "@/lib/match-day";
 
 async function HeroAndMatches() {
   await connection();
