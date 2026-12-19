@@ -1,6 +1,3 @@
-import { cacheLife, cacheTag } from "next/cache";
-import { client } from "@/sanity/lib/client";
-import { isSanityConfigured } from "@/sanity/env";
 import type { PostCard } from "@/sanity/lib/types";
 
 export type MatchStatus = "scheduled" | "inProgress" | "finished" | "postponed";
@@ -27,18 +24,6 @@ export type MatchDayWindow = {
   tomorrow: MatchDayItem[];
   dates: { yesterday: string; today: string; tomorrow: string };
 };
-
-export async function getMatchDay(date: string): Promise<MatchDayItem[]> {
-  "use cache";
-  cacheLife("seconds");
-  cacheTag("sanity");
-  if (!isSanityConfigured) return [];
-  const query = `*[_type == "matchDay" && matchDate == $date] | order(kickoffAt asc) {
-    _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
-    kickoffAt, status, homeScore, awayScore, liveMinute, providerUpdatedAt, sourceUrl
-  }`;
-  return (await client.fetch<MatchDayItem[]>(query, { date })) ?? [];
-}
 
 export function dateInCairo(date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
