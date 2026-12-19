@@ -5,12 +5,21 @@ import {
   CATEGORIES_QUERY,
   CATEGORY_SLUGS_QUERY,
   CATEGORY_WITH_POSTS_QUERY,
+  LATEST_EGYPT_STANDINGS_QUERY,
   LATEST_POSTS_QUERY,
   POST_QUERY,
   POST_SLUGS_QUERY,
   SEARCH_POSTS_QUERY,
 } from "./queries";
-import type { Category, CategoryWithPosts, Post, PostCard } from "./types";
+import type {
+  Category,
+  CategoryWithPosts,
+  Post,
+  PostCard,
+  PublishedStandings,
+  StandingsArticle,
+  StandingsRow,
+} from "./types";
 
 /**
  * كل الطلبات من Sanity بتتكاش وبتتعلّم بتاج "sanity".
@@ -38,10 +47,46 @@ async function sanityFetchLatest<T>(query: string, params: Record<string, unknow
   return (await client.fetch<T>(query, params)) ?? fallback;
 }
 
+function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
+  const rows = (article.tableRows ?? []).flatMap((block) => {
+    const text = (block.segments ?? []).filter((segment): segment is string => typeof segment === "string").join("").trim();
+    const match = text.match(/^\s*(\d+)\.\s*(.+?)\s*[—–-]\s*(\d+)\s*(?:نقطة|نقاط)\s*$/u);
+    if (!match) return [];
+
+    const position = Number(match[1]);
+    const team = match[2].trim();
+    const points = Number(match[3]);
+    if (!Number.isSafeInteger(position) || position < 1 || !team || !Number.isSafeInteger(points) || points < 0) {
+      return [];
+    }
+    return [{ position, team, points }];
+  });
+
+  rows.sort((a, b) => a.position - b.position);
+  const positionsAreComplete = rows.length >= 2 && rows.every((row, index) => row.position === index + 1);
+  const teamsAreUnique = new Set(rows.map((row) => row.team)).size === rows.length;
+  return positionsAreComplete && teamsAreUnique ? rows : null;
+}
+
 export const getCategories = () => sanityFetch<Category[]>(CATEGORIES_QUERY, {}, []);
 
 export const getLatestPosts = (limit = 12) =>
   sanityFetchLatest<PostCard[]>(LATEST_POSTS_QUERY, { limit }, []);
+
+export const getLatestEgyptStandings = async (): Promise<PublishedStandings | null> => {
+  const article = await sanityFetchLatest<StandingsArticle | null>(LATEST_EGYPT_STANDINGS_QUERY, {}, null);
+  if (!article) return null;
+
+  const rows = parseStandingsRows(article);
+  if (!rows) return null;
+
+  return {
+    title: article.title,
+    slug: article.slug,
+    publishedAt: article.publishedAt,
+    rows,
+  };
+};
 
 export const searchPosts = (query: string) => {
   const normalizedQuery = query.trim().replace(/[?*]/g, " ").slice(0, 80);

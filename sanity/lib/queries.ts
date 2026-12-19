@@ -23,6 +23,17 @@ export const LATEST_POSTS_QUERY = defineQuery(`
     | order(publishedAt desc) [0...$limit] { ${postCard} }
 `);
 
+export const LATEST_EGYPT_STANDINGS_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && publishedAt <= now()
+    && category->slug.current == "leagues" && title match "*ترتيب الدوري المصري*"]
+    | order(publishedAt desc) [0] {
+      _id, title, "slug": slug.current, publishedAt,
+      "tableRows": body[_type == "block" && defined(listItem)] {
+        listItem, "segments": children[].text
+      }
+    }
+`);
+
 export const SEARCH_POSTS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current) && publishedAt <= now() && (
     title match $pattern || excerpt match $pattern || category->title match $pattern

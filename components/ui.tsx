@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ChevronLeft } from "./Icons";
 
 /** شعار مؤقت للفريق: دايرة فيها أول حرف، لحد ما نجيب شعارات الأندية من مصدر البيانات. */
 export function TeamCrest({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
@@ -23,20 +22,6 @@ export function Tag({ children, className = "" }: { children: ReactNode; classNa
     >
       {children}
     </span>
-  );
-}
-
-export function ReadMore({ size = "md" }: { size?: "sm" | "md" }) {
-  return (
-    <a
-      href="#"
-      className={`inline-flex items-center gap-1 rounded-lg bg-lime font-bold text-on-lime transition-colors hover:bg-lime-strong ${
-        size === "sm" ? "px-3 py-1 text-xs" : "px-5 py-2.5 text-base"
-      }`}
-    >
-      أقرأ المزيد
-      <ChevronLeft className={size === "sm" ? "size-3.5" : "size-5"} />
-    </a>
   );
 }
 

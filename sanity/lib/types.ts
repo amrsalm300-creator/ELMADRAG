@@ -25,3 +25,24 @@ export type PostCard = {
 export type Post = PostCard & { body?: PortableTextBlock[]; related: PostCard[] };
 
 export type CategoryWithPosts = Category & { posts: PostCard[] };
+
+export type StandingsRow = {
+  position: number;
+  team: string;
+  points: number;
+};
+
+export type StandingsArticle = {
+  _id: string;
+  title: string;
+  slug: string;
+  publishedAt: string;
+  tableRows?: { listItem?: string; segments?: (string | null)[] }[];
+};
+
+export type PublishedStandings = {
+  title: string;
+  slug: string;
+  publishedAt: string;
+  rows: StandingsRow[];
+};
