@@ -21,28 +21,10 @@ export function MatchHeader({ match }: { match: MatchInfo }) {
   );
 }
 
-export function MatchMethodology({ match }: { match: MatchInfo }) {
+export function MatchCredits({ match }: { match: MatchInfo }) {
   return (
-    <section className="rounded-xl border border-line bg-surface-raised p-4 md:p-6">
-      <h2 className="font-display text-xl text-lime">إزاي بنحسب تقييم الماتش؟</h2>
-      <p className="mt-2 text-sm leading-7 text-ink">
-        كل لاعب خد سكور من <strong>0 لـ 100</strong> من أرقامه في الماتش ده بس. كل رقم لكل 90 دقيقة، وكل لاعب
-        بيتقارن بتوزيع الموسم لنفس مركزه (اللاعيبة اللي لعبوا {MATCH_RATING.cohortMinMinutes} دقيقة أو أكتر)،
-        مش بلاعيبة الماتش ولا بكل المراكز.
-      </p>
-      <p className="mt-3 rounded-lg border border-lime/40 bg-lime/10 px-3 py-2 text-sm font-bold leading-7 text-ink">
-        السكور = مجموع (وزن البند × ترتيب اللاعب المئوي في البند) ÷ 100
-      </p>
-      <ul className="mt-3 space-y-1.5 text-sm leading-6 text-ink">
-        <li>أقل حد للمشاركة {MATCH_RATING.minMinutes} دقيقة، علشان بديل آخر ربع ساعة ما يتصدّرش القايمة.</li>
-        <li>البنود وأوزانها بتختلف حسب المركز: الدفاع بيتقاس بالتدخلات الدفاعية، والهجوم بالأهداف والتسديد.</li>
-        <li>الحارس مش داخل التقييم الرقمي، لأن البنود اللي بنقدر نقراها مش كفاية لتقييم حارس، فبيتعرض بأرقامه لوحده.</li>
-      </ul>
-      <p className="mt-3 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm leading-6 text-ink">
-        خد بالك: ده ماتش واحد. العينة صغيرة، والأرقام الهجومية هي اللي بتحرك السكور أكتر من أي حاجة، فالسكور
-        هنا بيوصف الماتش ده، ومش حكم على مستوى اللاعب في الموسم.
-      </p>
-      <p className="mt-3 rounded-lg border border-line bg-surface-sunken px-3 py-2 text-sm leading-6 text-ink">
+    <div className="space-y-1 text-xs leading-6 text-ink-muted">
+      <p>
         البيانات من{" "}
         <a className="font-bold text-lime underline decoration-dotted" href="https://fbref.com/">
           FBref
@@ -53,16 +35,17 @@ export function MatchMethodology({ match }: { match: MatchInfo }) {
         </a>
         . شكرًا لهم. التقييم حساب المدرج من الأرقام دي، ومش تقييم منشور من FBref ولا من أوبتا.
       </p>
-      <p className="mt-2 text-xs text-ink-muted">
+      <p>
         المصدر:{" "}
         <a className="text-lime underline decoration-dotted" href={match.sourceUrl}>
           تقرير الماتش على FBref
         </a>{" "}
         · مسحوب {match.retrievedAt} · نسخة الحساب {MATCH_RATING.version}
       </p>
-    </section>
+    </div>
   );
 }
+
 
 function PlayerRow({ player, rank }: { player: RatedMatchPlayer; rank: number }) {
   return (
