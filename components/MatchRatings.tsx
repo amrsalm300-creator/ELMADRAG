@@ -68,7 +68,9 @@ function PlayerRow({ player, rank }: { player: RatedMatchPlayer; rank: number })
           <div key={c.key}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="text-ink">{c.label}</span>
-              <span className="shrink-0 font-bold tabular-nums text-ink">{c.value.toFixed(2)}</span>
+              <span className="shrink-0 font-bold tabular-nums text-ink">
+                {c.displayValue ?? (c.denominator === undefined ? c.value.toFixed(0) : `${c.value} من ${c.denominator}`)}
+              </span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-sunken">
               <div className="h-full rounded-full bg-lime" style={{ width: `${c.percentile}%` }} />

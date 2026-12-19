@@ -29,6 +29,8 @@ export type MatchComponent = {
   label: string;
   weight: number;
   value: number;
+  denominator?: number;
+  displayValue?: string;
   percentile: number;
   points: number;
 };
