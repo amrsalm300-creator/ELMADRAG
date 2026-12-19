@@ -27,7 +27,7 @@ function displayFor(match: MatchDayItem) {
 function MatchRow({ match }: { match: MatchDayItem }) {
   const display = displayFor(match);
   return (
-    <li className="match-ticker-row grid h-[66px] grid-cols-[1fr_66px_1fr] items-center gap-2 border-b border-line/80 px-3 last:border-b-0" dir="rtl">
+    <li className="match-ticker-row grid h-[60px] grid-cols-[1fr_66px_1fr] items-center gap-2 border-b border-line/80 px-3 last:border-b-0" dir="rtl">
       <span className="truncate text-center text-xs font-bold leading-5">{teamNameArabic[match.homeTeam] ?? match.homeTeam}</span>
       <span className="flex flex-col items-center justify-center gap-0.5 text-center">
         <span className={`whitespace-nowrap font-display text-lg leading-none tabular-nums ${display.live ? "text-live" : "text-ink"}`}>
@@ -48,12 +48,14 @@ function AutoTicker({ items, day }: { items: MatchDayItem[]; day: DayKey }) {
   }
   if (items.length === 1) return <ul aria-label={labels[day]}><MatchRow match={items[0]} /></ul>;
 
+  const rowHeight = 60;
+  const visibleRows = Math.min(items.length, 3);
   return (
-    <div className="match-ticker-viewport h-[66px] overflow-hidden rounded-lg" aria-label={`${labels[day]}، قائمة تتحرك تلقائيًا`}>
+    <div className="match-ticker-viewport overflow-hidden rounded-lg" style={{ height: `${visibleRows * rowHeight}px` }} aria-label={`${labels[day]}، قائمة تتحرك تلقائيًا`}>
       <div
         className="match-ticker-track"
         style={{
-          "--ticker-distance": `${items.length * 66}px`,
+          "--ticker-distance": `${items.length * rowHeight}px`,
           "--ticker-duration": `${items.length * 3.2}s`,
         } as CSSProperties}
       >
