@@ -47,7 +47,13 @@ export type CategoryWithPosts = Category & { posts: PostCard[] };
 export type StandingsRow = {
   position: number;
   team: string;
-  points: number;
+  played?: number;
+  won?: number;
+  drawn?: number;
+  lost?: number;
+  goalsFor?: number;
+  goalsAgainst?: number;
+  points?: number;
 };
 
 export type StandingsArticle = {
@@ -55,7 +61,41 @@ export type StandingsArticle = {
   title: string;
   slug: string;
   publishedAt: string;
+  leagueTable?: StandingsRow[];
   tableRows?: { listItem?: string; segments?: (string | null)[] }[];
+};
+
+export type PlayerRatingRecord = {
+  _id: string;
+  player: string;
+  slug: string;
+  club: string;
+  league: string;
+  season: string;
+  positionGroup: "FW" | "MF" | "DF" | "GK";
+  minutes?: number;
+  appearances?: number;
+  goals?: number;
+  assists?: number;
+  shots?: number;
+  shotsOnTarget?: number;
+  score: number;
+  sourceName?: string;
+  sourceUrl?: string;
+  retrievedAt?: string;
+  methodologyVersion?: string;
+};
+
+export type SportsCompetition = {
+  _id: string;
+  title: string;
+  slug: string;
+  sportSlug: "tennis" | "handball" | "volleyball" | "basketball" | "other";
+  season?: string;
+  standings: { position: number; team: string; played?: number; won?: number; drawn?: number; lost?: number; points?: number }[];
+  sourceName: string;
+  sourceUrl: string;
+  updatedAt: string;
 };
 
 export type PublishedStandings = {

@@ -28,6 +28,7 @@ export const LATEST_EGYPT_STANDINGS_QUERY = defineQuery(`
     && category->slug.current == "leagues" && title match "*ترتيب الدوري المصري*"]
     | order(publishedAt desc) [0] {
       _id, title, "slug": slug.current, publishedAt,
+      "leagueTable": leagueTable[] { position, team, played, won, drawn, lost, goalsFor, goalsAgainst, points },
       "tableRows": body[_type == "block" && defined(listItem)] {
         listItem, "segments": children[].text
       }
@@ -41,6 +42,36 @@ export const MATCH_DAY_QUERY = defineQuery(`
       kickoffAt, status, homeScore, awayScore, liveMinute,
       providerUpdatedAt, sourceUrl
     }
+`);
+
+export const MATCH_BY_PROVIDER_ID_QUERY = defineQuery(`
+  *[_type == "matchDay" && providerEventId == $providerEventId][0] {
+    _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
+    kickoffAt, status, homeScore, awayScore, liveMinute,
+    providerUpdatedAt, sourceUrl
+  }
+`);
+
+export const PLAYER_RATINGS_QUERY = defineQuery(`
+  *[_type == "playerRating" && defined(slug.current)] | order(score desc) [0...500] {
+    _id, player, "slug": slug.current, club, league, season, positionGroup,
+    minutes, appearances, goals, assists, shots, shotsOnTarget, score,
+    sourceName, sourceUrl, retrievedAt, methodologyVersion
+  }
+`);
+
+export const SPORTS_COMPETITIONS_QUERY = defineQuery(`
+  *[_type == "sportCompetition" && defined(slug.current)] | order(sportSlug asc, title asc) {
+    _id, title, "slug": slug.current, sportSlug, season, standings,
+    sourceName, sourceUrl, updatedAt
+  }
+`);
+
+export const SPORT_COMPETITION_QUERY = defineQuery(`
+  *[_type == "sportCompetition" && slug.current == $slug][0] {
+    _id, title, "slug": slug.current, sportSlug, season, standings,
+    sourceName, sourceUrl, updatedAt
+  }
 `);
 
 export const SEARCH_POSTS_QUERY = defineQuery(`

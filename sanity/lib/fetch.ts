@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { arabicTeamName, dateInCairo, offsetDate } from "@/lib/match-day";
 import { client } from "./client";
 import { isSanityConfigured } from "../env";
 import {
@@ -8,6 +9,10 @@ import {
   LATEST_EGYPT_STANDINGS_QUERY,
   LATEST_POSTS_QUERY,
   MATCH_DAY_QUERY,
+  MATCH_BY_PROVIDER_ID_QUERY,
+  PLAYER_RATINGS_QUERY,
+  SPORTS_COMPETITIONS_QUERY,
+  SPORT_COMPETITION_QUERY,
   POST_QUERY,
   POST_SLUGS_QUERY,
   SEARCH_POSTS_QUERY,
@@ -16,9 +21,11 @@ import type {
   Category,
   CategoryWithPosts,
   MatchDayItem,
+  PlayerRatingRecord,
   Post,
   PostCard,
   PublishedStandings,
+  SportsCompetition,
   StandingsArticle,
   StandingsRow,
 } from "./types";
@@ -50,13 +57,23 @@ async function sanityFetchLatest<T>(query: string, params: Record<string, unknow
 }
 
 function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
+  const structured = (article.leagueTable ?? []).flatMap((row) => {
+    if (!Number.isSafeInteger(row.position) || row.position < 1 || !row.team.trim()) return [];
+    const numericValues = [row.played, row.won, row.drawn, row.lost, row.goalsFor, row.goalsAgainst, row.points];
+    if (numericValues.some((value) => value !== undefined && (!Number.isSafeInteger(value) || value < 0))) return [];
+    return [{ ...row, team: arabicTeamName(row.team) }];
+  }).sort((a, b) => a.position - b.position);
+  const structuredComplete = structured.length >= 2 && structured.every((row, index) => row.position === index + 1);
+  const structuredTeamsUnique = new Set(structured.map((row) => row.team)).size === structured.length;
+  if (structuredComplete && structuredTeamsUnique) return structured;
+
   const rows = (article.tableRows ?? []).flatMap((block) => {
     const text = (block.segments ?? []).filter((segment): segment is string => typeof segment === "string").join("").trim();
     const match = text.match(/^\s*(\d+)\.\s*(.+?)\s*[—–-]\s*(\d+)\s*(?:نقطة|نقاط)\s*$/u);
     if (!match) return [];
 
     const position = Number(match[1]);
-    const team = match[2].trim();
+    const team = arabicTeamName(match[2].trim());
     const points = Number(match[3]);
     if (!Number.isSafeInteger(position) || position < 1 || !team || !Number.isSafeInteger(points) || points < 0) {
       return [];
@@ -70,9 +87,57 @@ function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
   return positionsAreComplete && teamsAreUnique ? rows : null;
 }
 
-export const getMatchDay = (date: string) =>
-  sanityFetchLatest<MatchDayItem[]>(MATCH_DAY_QUERY, { date }, []);
+const toArabicMatch = (match: MatchDayItem): MatchDayItem => ({
+  ...match,
+  competition: arabicTeamName(match.competition),
+  homeTeam: arabicTeamName(match.homeTeam),
+  awayTeam: arabicTeamName(match.awayTeam),
+});
 
+export const getMatchDay = async (date: string) =>
+  (await sanityFetchLatest<MatchDayItem[]>(MATCH_DAY_QUERY, { date }, [])).map(toArabicMatch);
+
+export const getRecentFormMatches = async () => {
+  const end = dateInCairo();
+  const dates = [offsetDate(end, -2), offsetDate(end, -1), end];
+  const days = await Promise.all(dates.map((date) => getMatchDay(date)));
+  return { start: dates[0], end, matches: days.flat() };
+};
+
+export const getMatchByProviderId = async (providerEventId: string) => {
+  const match = await sanityFetch<MatchDayItem | null>(MATCH_BY_PROVIDER_ID_QUERY, { providerEventId }, null);
+  return match ? toArabicMatch(match) : null;
+};
+
+export const getSeasonPlayerRatings = async () => {
+  const records = await sanityFetch<PlayerRatingRecord[]>(PLAYER_RATINGS_QUERY, {}, []);
+  return records
+    .filter((record) => record.sourceName === "TheStatsAPI" && Boolean(record.sourceUrl))
+    .map((record) => ({
+      ...record,
+      player: arabicTeamName(record.player),
+      club: arabicTeamName(record.club),
+      league: arabicTeamName(record.league),
+    }));
+};
+
+export const getSportsCompetitions = async () => {
+  const competitions = await sanityFetch<SportsCompetition[]>(SPORTS_COMPETITIONS_QUERY, {}, []);
+  return competitions.map((competition) => ({
+    ...competition,
+    title: arabicTeamName(competition.title),
+    standings: competition.standings.map((row) => ({ ...row, team: arabicTeamName(row.team) })),
+  }));
+};
+
+export const getSportCompetition = async (slug: string) => {
+  const competition = await sanityFetch<SportsCompetition | null>(SPORT_COMPETITION_QUERY, { slug }, null);
+  return competition ? {
+    ...competition,
+    title: arabicTeamName(competition.title),
+    standings: competition.standings.map((row) => ({ ...row, team: arabicTeamName(row.team) })),
+  } : null;
+};
 export const getCategories = () => sanityFetch<Category[]>(CATEGORIES_QUERY, {}, []);
 
 export const getLatestPosts = (limit = 12) =>
