@@ -28,7 +28,7 @@ function MatchRow({ match }: { match: MatchDayItem }) {
   const display = displayFor(match);
   return (
     <li className="match-ticker-row grid h-[60px] grid-cols-[1fr_66px_1fr] items-center gap-2 border-b border-line/80 px-3 last:border-b-0" dir="rtl">
-      <span className="truncate text-center text-xs font-bold leading-5">{teamNameArabic[match.homeTeam] ?? match.homeTeam}</span>
+      <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{teamNameArabic[match.homeTeam] ?? match.homeTeam}</span>
       <span className="flex flex-col items-center justify-center gap-0.5 text-center">
         <span className={`whitespace-nowrap font-display text-lg leading-none tabular-nums ${display.live ? "text-live" : "text-ink"}`}>
           {display.primary}
@@ -37,7 +37,7 @@ function MatchRow({ match }: { match: MatchDayItem }) {
           {display.secondary}
         </span>
       </span>
-      <span className="truncate text-center text-xs font-bold leading-5">{teamNameArabic[match.awayTeam] ?? match.awayTeam}</span>
+      <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{teamNameArabic[match.awayTeam] ?? match.awayTeam}</span>
     </li>
   );
 }
