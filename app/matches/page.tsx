@@ -28,7 +28,7 @@ export default function MatchesPage() {
           <h1 className="font-display text-3xl text-lime">المباريات</h1>
           <p className="mt-2 text-sm leading-7 text-ink-muted">نتائج الأمس، مباريات اليوم، ومواعيد غدًا بتوقيت القاهرة.</p>
         </header>
-        <section className="mx-auto w-full max-w-xl" aria-label="مواعيد ونتائج المباريات">
+        <section className="w-full" aria-label="مواعيد ونتائج المباريات">
           <Suspense fallback={<div className="rounded-xl border border-line bg-surface-raised p-8 text-center text-ink-muted">بنحمّل المباريات...</div>}>
             <ResultsPanel />
           </Suspense>
