@@ -68,6 +68,8 @@ export const teamNameArabic: Record<string, string> = {
   "Hertha Berlin": "هيرتا برلين",
   "Dynamo Dresden": "دينامو دريسدن",
   "Karlsruher SC": "كارلسروه",
+  "St-Ouen L'Aumone": "سانت أويه لومون",
+  "Les Ulis": "لي أوليس",
   "Fenerbahce": "فنربخشة",
   "Kasimpasa": "قاسم باشا",
   "Genclerbirligi": "جونشلربيغلي",
