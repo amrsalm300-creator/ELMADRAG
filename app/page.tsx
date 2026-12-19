@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { HeroSlider } from "@/components/HeroSlider";
 import {
@@ -10,7 +11,12 @@ import {
 } from "@/components/HomeSections";
 import { Newsletter } from "@/components/Newsletter";
 import { SiteFooter } from "@/components/SiteFooter";
-import { heroSlides } from "@/lib/sample-data";
+import { getLatestPosts } from "@/sanity/lib/fetch";
+
+async function LatestArticlesHero() {
+  const latestPosts = await getLatestPosts(10);
+  return <HeroSlider posts={latestPosts} />;
+}
 
 export default function Home() {
   return (
@@ -18,10 +24,18 @@ export default function Home() {
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 pb-8">
-        {/* الصف الأول: مباريات اليوم + الخبر الرئيسي */}
+        {/* الصف الأول: مباريات اليوم + أحدث مقال منشور */}
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
           <TodayMatches />
-          <HeroSlider slides={heroSlides} />
+          <Suspense
+            fallback={
+              <div className="flex min-h-80 items-center rounded-xl border border-line bg-surface-raised p-8 text-ink-muted">
+                بنحمّل أحدث المقالات...
+              </div>
+            }
+          >
+            <LatestArticlesHero />
+          </Suspense>
         </div>
 
         {/* الصف التاني: الترتيب + كروت الانتقالات والتحليل */}

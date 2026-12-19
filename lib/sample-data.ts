@@ -15,14 +15,6 @@ export const todayMatches: Match[] = [
   { id: "m3", home: "دورتموند", away: "بايرن ميونخ", homeScore: 0, awayScore: 0, minute: 12 },
 ];
 
-export type Slide = { id: string; tag: string; title: string };
-
-export const heroSlides: Slide[] = [
-  { id: "s1", tag: "أخبار عاجلة", title: "نجم الهجوم يقود فريقه لفوز جديد في الدوري الإنجليزي" },
-  { id: "s2", tag: "مباشر", title: "قمة الليلة: كل اللي محتاج تعرفه قبل صافرة البداية" },
-  { id: "s3", tag: "حصري", title: "من قلب المدرج: الجماهير بتحكي حكاية الموسم" },
-];
-
 export const standings = [
   { pos: 1, team: "ليفربول", pts: 35 },
   { pos: 2, team: "أرسنال", pts: 33 },
@@ -63,13 +55,6 @@ export const videos = [
 
 export const nav = [
   { label: "الرئيسية", href: "/" },
-  { label: "أخبار الكرة", href: "#" },
-  { label: "المباريات", href: "#" },
-  { label: "الانتقالات", href: "#" },
-  { label: "الدوريات", href: "#" },
-  { label: "التحليل", href: "#" },
-  { label: "إحصائيات", href: "#" },
   { label: "تقييم اللاعبين", href: "/ratings" },
   { label: "مقالات", href: "/articles" },
-  { label: "فيديوهات", href: "#" },
 ];
