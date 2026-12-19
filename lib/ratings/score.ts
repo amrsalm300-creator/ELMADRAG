@@ -96,7 +96,8 @@ function percentile(sorted: number[], value: number): number {
     if (x < value) below += 1;
     else if (x === value) equal += 1;
   }
-  return ((below + (equal - 1) / 2) / (n - 1)) * 100;
+  const rawPercentile = ((below + (equal - 1) / 2) / (n - 1)) * 100;
+  return Math.min(100, Math.max(0, rawPercentile));
 }
 
 /**
@@ -130,7 +131,7 @@ export function computeRatings(raw: RawForward[]): { rated: RatedPlayer[]; exclu
         unit: c.unit,
         value,
         percentile: pct,
-        points: (c.weight * pct) / 100,
+        points: Math.min(c.weight, Math.max(0, (c.weight * pct) / 100)),
       };
     });
     const score = components.reduce((sum, c) => sum + c.points, 0);

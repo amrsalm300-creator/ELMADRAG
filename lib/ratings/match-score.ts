@@ -131,7 +131,8 @@ function percentile(sorted: number[], value: number): number {
     if (x < value) below += 1;
     else if (x === value) equal += 1;
   }
-  return ((below + (equal - 1) / 2) / (n - 1)) * 100;
+  const rawPercentile = ((below + (equal - 1) / 2) / (n - 1)) * 100;
+  return Math.min(100, Math.max(0, rawPercentile));
 }
 
 export function computeMatchRatings(raw: RawMatchPlayer[]): {
@@ -175,7 +176,7 @@ export function computeMatchRatings(raw: RawMatchPlayer[]): {
         denominator: d.getDenominator?.(p),
         displayValue: d.getDisplayValue?.(p),
         percentile: pct,
-        points: (d.weight * pct) / 100,
+        points: Math.min(d.weight, Math.max(0, (d.weight * pct) / 100)),
       };
     });
     const score = components.reduce((sum, c) => sum + c.points, 0);
