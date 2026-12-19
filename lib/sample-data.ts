@@ -69,6 +69,7 @@ export const nav = [
   { label: "الدوريات", href: "#" },
   { label: "التحليل", href: "#" },
   { label: "إحصائيات", href: "#" },
+  { label: "تقييم اللاعبين", href: "/ratings" },
   { label: "مقالات", href: "/articles" },
   { label: "فيديوهات", href: "#" },
 ];
