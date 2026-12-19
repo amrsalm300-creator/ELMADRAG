@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -12,6 +13,7 @@ async function PublishedArticles() {
   const [categories, posts] = await Promise.all([getCategories(), getLatestPosts(24)]);
   return (
     <>
+      <Link href="/articles/tomorrow-matches" className="block rounded-xl border border-line bg-surface-raised p-4 font-bold text-lime hover:bg-surface">مواعيد مباريات الغد بتوقيت القاهرة</Link>
       <SectionTitle>المقالات</SectionTitle>
       <CategoryNav categories={categories} />
       <ArticleGrid posts={posts} empty="لسه مفيش مقالات منشورة. ابدأ من لوحة التحكم على /studio" />
