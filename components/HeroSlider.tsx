@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BoltIcon, ChevronLeft, ChevronRight } from "./Icons";
 import type { PostCard } from "@/sanity/lib/types";
+import { BidiSafeTitle } from "./BidiSafeTitle";
 import { urlFor } from "@/sanity/lib/image";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
@@ -62,7 +63,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
           {post.category?.title ?? "مقال"}
         </span>
         <h1 className="font-display text-3xl leading-snug md:text-4xl" aria-live="polite">
-          {post.title}
+          <BidiSafeTitle title={post.title} />
         </h1>
         {post.excerpt && <p className="line-clamp-2 text-sm leading-7 text-ink/80 md:text-base">{post.excerpt}</p>}
         <div className="flex flex-wrap items-center gap-4">
