@@ -23,6 +23,13 @@ export const LATEST_POSTS_QUERY = defineQuery(`
     | order(publishedAt desc) [0...$limit] { ${postCard} }
 `);
 
+export const SEARCH_POSTS_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && publishedAt <= now() && (
+    title match $pattern || excerpt match $pattern || category->title match $pattern
+  )]
+    | order(publishedAt desc) [0...24] { ${postCard} }
+`);
+
 export const CATEGORY_WITH_POSTS_QUERY = defineQuery(`
   *[_type == "category" && slug.current == $slug][0] {
     _id, title, "slug": slug.current, description,
