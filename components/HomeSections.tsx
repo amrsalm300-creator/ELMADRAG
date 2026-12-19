@@ -2,9 +2,8 @@ import Link from "next/link";
 import { ArticleCard, formatDate } from "./Articles";
 import { Card, SectionTitle } from "./ui";
 import { TrophyIcon } from "./Icons";
+import { StandingsTable } from "./StandingsTable";
 import type { CategoryWithPosts, PostCard, PublishedStandings as PublishedStandingsData } from "@/sanity/lib/types";
-
-const ar = new Intl.NumberFormat("ar-EG");
 
 export function Standings({ data }: { data: PublishedStandingsData | null }) {
   if (!data) return null;
@@ -17,25 +16,7 @@ export function Standings({ data }: { data: PublishedStandingsData | null }) {
           {formatDate(data.publishedAt)}
         </time>
       </div>
-      <table className="w-full text-sm">
-        <caption className="sr-only">ترتيب الدوري المصري وفقًا لآخر جدول منشور في مقال: {data.title}</caption>
-        <thead>
-          <tr className="border-b border-line text-xs text-ink-muted">
-            <th scope="col" className="py-2 text-start font-semibold">المركز</th>
-            <th scope="col" className="py-2 text-start font-semibold">الفريق</th>
-            <th scope="col" className="py-2 text-end font-semibold">النقاط</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row) => (
-            <tr key={row.position} className="border-b border-line/60 last:border-0">
-              <td className="py-2 font-bold tabular-nums">{ar.format(row.position)}</td>
-              <td className="py-2">{row.team}</td>
-              <td className="py-2 text-end font-bold tabular-nums">{ar.format(row.points)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <StandingsTable rows={data.rows} caption={`ترتيب الدوري المصري وفقًا لآخر جدول منشور في مقال: ${data.title}`} />
       <Link href={`/articles/${data.slug}`} className="mt-3 block text-sm leading-6 font-bold text-lime hover:underline">
         المصدر: {data.title}
       </Link>

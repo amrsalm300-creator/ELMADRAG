@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { CalendarIcon } from "./Icons";
-import { matchTimeFormatter, teamNameArabic, type MatchDayItem, type MatchDayWindow } from "@/lib/match-day";
+import { matchTimeFormatter, type MatchDayItem, type MatchDayWindow } from "@/lib/match-day";
 
 const labels = {
   today: "مباريات اليوم",
@@ -27,17 +27,19 @@ function displayFor(match: MatchDayItem) {
 function MatchRow({ match }: { match: MatchDayItem }) {
   const display = displayFor(match);
   return (
-    <li className="match-ticker-row grid h-[60px] grid-cols-[1fr_66px_1fr] items-center gap-2 border-b border-line/80 px-3 last:border-b-0" dir="rtl">
-      <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{teamNameArabic[match.homeTeam] ?? match.homeTeam}</span>
-      <span className="flex flex-col items-center justify-center gap-0.5 text-center">
-        <span className={`whitespace-nowrap font-display text-lg leading-none tabular-nums ${display.live ? "text-live" : "text-ink"}`}>
-          {display.primary}
+    <li className="match-ticker-row border-b border-line/80 last:border-b-0" dir="rtl">
+      <Link href={`/matches/${encodeURIComponent(match.providerEventId)}`} aria-label={`تفاصيل ${match.homeTeam} أمام ${match.awayTeam}`} className="grid h-[60px] grid-cols-[1fr_66px_1fr] items-center gap-2 px-3 hover:bg-surface/60">
+        <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{match.homeTeam}</span>
+        <span className="flex flex-col items-center justify-center gap-0.5 text-center">
+          <span className={`whitespace-nowrap font-display text-lg leading-none tabular-nums ${display.live ? "text-live" : "text-ink"}`}>
+            {display.primary}
+          </span>
+          <span className={`whitespace-nowrap text-[10px] leading-none ${display.live ? "font-bold text-live" : "text-ink-muted"}`}>
+            {display.secondary}
+          </span>
         </span>
-        <span className={`whitespace-nowrap text-[10px] leading-none ${display.live ? "font-bold text-live" : "text-ink-muted"}`}>
-          {display.secondary}
-        </span>
-      </span>
-      <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{teamNameArabic[match.awayTeam] ?? match.awayTeam}</span>
+        <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{match.awayTeam}</span>
+      </Link>
     </li>
   );
 }
