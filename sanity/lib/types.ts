@@ -61,6 +61,8 @@ export type StandingsArticle = {
   title: string;
   slug: string;
   publishedAt: string;
+  standingsSource?: string;
+  standingsSourceUrl?: string;
   leagueTable?: StandingsRow[];
   tableRows?: { listItem?: string; segments?: (string | null)[] }[];
 };
@@ -103,4 +105,6 @@ export type PublishedStandings = {
   slug: string;
   publishedAt: string;
   rows: StandingsRow[];
+  sourceName?: string;
+  sourceUrl?: string;
 };
