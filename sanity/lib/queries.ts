@@ -27,7 +27,7 @@ export const LATEST_EGYPT_STANDINGS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current) && publishedAt <= now()
     && category->slug.current == "leagues" && title match "*ترتيب الدوري المصري*"]
     | order(publishedAt desc) [0] {
-      _id, title, "slug": slug.current, publishedAt,
+      _id, title, "slug": slug.current, publishedAt, standingsSource, standingsSourceUrl,
       "leagueTable": leagueTable[] { position, team, played, won, drawn, lost, goalsFor, goalsAgainst, points },
       "tableRows": body[_type == "block" && defined(listItem)] {
         listItem, "segments": children[].text
