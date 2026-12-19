@@ -3,22 +3,32 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
-import { arabicSlug, arabicTeamName } from "@/lib/match-day";
+import { arabicSlug, decodeRouteSlug } from "@/lib/match-day";
 import { computeRecentForm } from "@/lib/team-form";
 import { getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 
 export const metadata: Metadata = { title: "تقييم الفريق | المدرج" };
 
 async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  // الرابط ممكن يوصل مرمّز (%D8%A7...)؛ بنفك الترميز قبل أي استخدام،
+  // والاسم اللي بيتعرض بييجي من البيانات نفسها مش من الرابط.
+  const { slug: routeSlug } = await params;
+  const slug = decodeRouteSlug(routeSlug);
   await connection();
   const [recent, seasonRecords] = await Promise.all([getRecentFormMatches(), getSeasonPlayerRatings()]);
   const rating = computeRecentForm(recent.matches).find((item) => item.slug === slug);
   const seasonPlayers = seasonRecords.filter((record) => arabicSlug(record.club) === slug).sort((a, b) => b.score - a.score);
-  const team = rating?.team ?? seasonPlayers[0]?.club ?? arabicTeamName(slug.replace(/-/g, " "));
+  const team = rating?.team ?? seasonPlayers[0]?.club ?? "";
   const format = new Intl.NumberFormat("ar-EG");
   const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
   const dateRange = `${dates.format(new Date(`${recent.start}T12:00:00.000Z`))} – ${dates.format(new Date(`${recent.end}T12:00:00.000Z`))}`;
+
+  if (!team) {
+    return <div className="space-y-4">
+      <p className="rounded-xl border border-dashed border-line p-5">مفيش بيانات مسجلة لهذا الفريق في نافذة المباريات الحالية. ممكن يكون الرابط قديم أو الفريق مش ضمن الدوريات المعروضة دلوقتي.</p>
+      <Link className="font-bold text-lime hover:underline" href="/ratings">كل تقييمات الفورمة</Link>
+    </div>;
+  }
 
   return <div className="space-y-6">
     <h2 className="font-display text-xl text-lime">{team}</h2>
