@@ -52,7 +52,7 @@ export default function Home() {
           <HeroAndMatches />
         </Suspense>
 
-        <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+        <div className="space-y-6">
           <Suspense fallback={loadingPanel("بنحمّل جدول الدوري...")}>
             <PublishedStandings />
           </Suspense>
