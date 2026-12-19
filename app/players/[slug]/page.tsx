@@ -2,16 +2,23 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
-import { arabicSlug, arabicTeamName } from "@/lib/match-day";
+import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
+import { normalizeKey } from "@/lib/team-names";
 import { getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 
 export const metadata: Metadata = { title: "تقييم اللاعب | المدرج" };
 
 async function PlayerContents({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  // نفس قاعدة صفحة الفريق: نفك ترميز الرابط، والاسم من البيانات.
+  const { slug: routeSlug } = await params;
+  const slug = decodeRouteSlug(routeSlug);
   const records = await getSeasonPlayerRatings();
-  const playerRecords = records.filter((record) => record.slug === slug);
-  const name = playerRecords[0]?.player ?? arabicTeamName(slug.replace(/-/g, " "));
+  const playerRecords = records.filter((record) =>
+    record.slug === slug
+    || normalizeKey(record.player) === normalizeKey(slug)
+    || normalizeKey(record.player) === normalizeKey(slug.replace(/-/g, " ")),
+  );
+  const name = playerRecords[0]?.player ?? (/\p{Script=Arabic}/u.test(slug) ? slug.replace(/-/g, " ") : arabicTeamName(slug.replace(/-/g, " ")));
   const format = new Intl.NumberFormat("ar-EG");
   return <div className="space-y-4">
     <h2 className="font-display text-xl text-lime">{name}</h2>
