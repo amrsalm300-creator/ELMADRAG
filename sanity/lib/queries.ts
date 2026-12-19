@@ -1,0 +1,49 @@
+import { defineQuery } from "next-sanity";
+
+const postCard = /* groq */ `
+  _id,
+  title,
+  "slug": slug.current,
+  excerpt,
+  publishedAt,
+  author,
+  mainImage,
+  "category": category->{ title, "slug": slug.current }
+`;
+
+export const CATEGORIES_QUERY = defineQuery(`
+  *[_type == "category" && defined(slug.current)] | order(order asc, title asc) {
+    _id, title, "slug": slug.current, description,
+    "count": count(*[_type == "post" && references(^._id) && publishedAt <= now()])
+  }
+`);
+
+export const LATEST_POSTS_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && publishedAt <= now()]
+    | order(publishedAt desc) [0...$limit] { ${postCard} }
+`);
+
+export const CATEGORY_WITH_POSTS_QUERY = defineQuery(`
+  *[_type == "category" && slug.current == $slug][0] {
+    _id, title, "slug": slug.current, description,
+    "posts": *[_type == "post" && references(^._id) && defined(slug.current) && publishedAt <= now()]
+      | order(publishedAt desc) { ${postCard} }
+  }
+`);
+
+export const POST_QUERY = defineQuery(`
+  *[_type == "post" && slug.current == $slug && publishedAt <= now()][0] {
+    ${postCard},
+    body,
+    "related": *[_type == "post" && category._ref == ^.category._ref && _id != ^._id && publishedAt <= now()]
+      | order(publishedAt desc) [0...3] { ${postCard} }
+  }
+`);
+
+export const POST_SLUGS_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc) [0...50] { "slug": slug.current }
+`);
+
+export const CATEGORY_SLUGS_QUERY = defineQuery(`
+  *[_type == "category" && defined(slug.current)] { "slug": slug.current }
+`);
