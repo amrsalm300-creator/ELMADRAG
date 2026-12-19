@@ -66,6 +66,8 @@ export const teamNameArabic: Record<string, string> = {
   "Çorum FK": "تشوروم إف كيه",
   "Fulham": "فولهام",
   "Hertha Berlin": "هيرتا برلين",
+  "Dynamo Dresden": "دينامو دريسدن",
+  "Karlsruher SC": "كارلسروه",
   "Fenerbahce": "فنربخشة",
   "Kasimpasa": "قاسم باشا",
   "Genclerbirligi": "جونشلربيغلي",
