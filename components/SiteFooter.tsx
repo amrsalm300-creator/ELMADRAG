@@ -35,9 +35,15 @@ export async function SiteFooter() {
         </nav>
         <div className="md:border-s md:border-line md:ps-8">
           <h2 className="mb-3 font-bold text-lime">عن المدرج</h2>
-          <p className="max-w-xs text-sm leading-7 text-ink-muted">
+      <p className="max-w-xs text-sm leading-7 text-ink-muted">
             موقع كورة بيتكلم من مكان المشجع.
           </p>
+          <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+            <li><Link href="/about" className="hover:text-ink">من نحن</Link></li>
+            <li><Link href="/privacy" className="hover:text-ink">سياسة الخصوصية</Link></li>
+            <li><Link href="/terms" className="hover:text-ink">شروط الاستخدام</Link></li>
+            <li><Link href="/contact" className="hover:text-ink">التواصل</Link></li>
+          </ul>
         </div>
       </div>
       <div className="border-t border-line">
