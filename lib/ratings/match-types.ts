@@ -38,3 +38,16 @@ export type RatedMatchPlayer = RawMatchPlayer & {
   score: number;
   components: MatchComponent[];
 };
+
+export type SeasonCohortPlayer = {
+  name: string;
+  team: string;
+  minutes: number;
+  goals90: number;
+  assists90: number;
+  sot90: number;
+  shots90: number;
+  defensive90: number;
+  netFouls90: number;
+  minutesShare: number;
+};

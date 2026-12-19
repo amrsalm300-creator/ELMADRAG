@@ -27,7 +27,8 @@ export function MatchMethodology({ match }: { match: MatchInfo }) {
       <h2 className="font-display text-xl text-lime">إزاي بنحسب تقييم الماتش؟</h2>
       <p className="mt-2 text-sm leading-7 text-ink">
         كل لاعب خد سكور من <strong>0 لـ 100</strong> من أرقامه في الماتش ده بس. كل رقم لكل 90 دقيقة، وكل لاعب
-        بيتقارن بلاعيبة مركزه في نفس الماتش، مش بكل اللاعيبة.
+        بيتقارن بتوزيع الموسم لنفس مركزه (اللاعيبة اللي لعبوا {MATCH_RATING.cohortMinMinutes} دقيقة أو أكتر)،
+        مش بلاعيبة الماتش ولا بكل المراكز.
       </p>
       <p className="mt-3 rounded-lg border border-lime/40 bg-lime/10 px-3 py-2 text-sm font-bold leading-7 text-ink">
         السكور = مجموع (وزن البند × ترتيب اللاعب المئوي في البند) ÷ 100

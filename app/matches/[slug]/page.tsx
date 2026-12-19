@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { KeeperCard, MatchHeader, MatchMethodology, TeamBoard } from "@/components/MatchRatings";
 import { SectionTitle } from "@/components/ui";
-import { groupSizes, keepers, match, matchExcluded, matchRatings } from "@/lib/ratings/match-data";
+import { cohortSizes, keepers, match, matchExcluded, matchRatings } from "@/lib/ratings/match-data";
 import { MATCH_RATING } from "@/lib/ratings/match-score";
 
 export const metadata: Metadata = { title: "تقييم المدرج لكل لاعب في الماتش | المدرج" };
@@ -29,8 +29,9 @@ export default async function MatchRatingsPage({ params }: { params: Promise<{ s
         <MatchMethodology match={match} />
         <p className="text-sm leading-7 text-ink-muted">
           {matchRatings.length} لاعب عدّوا حد الـ {MATCH_RATING.minMinutes} دقيقة وداخلين التقييم، و{matchExcluded}{" "}
-          لعبوا أقل من كده فمش داخلين المقارنة. المقارنة جوه كل مركز لوحده: دفاع {groupSizes.DF ?? 0}، وسط{" "}
-          {groupSizes.MF ?? 0}، هجوم {groupSizes.FW ?? 0}.
+          لعبوا أقل من كده فمش داخلين المقارنة. وكل لاعب بيتقارن بتوزيع الموسم لنفس مركزه: دفاع{" "}
+          {cohortSizes.DF}، وسط {cohortSizes.MF}، هجوم {cohortSizes.FW} لاعب عدّوا {MATCH_RATING.cohortMinMinutes}{" "}
+          دقيقة في الموسم.
         </p>
         <TeamBoard team={match.home} players={home} />
         <TeamBoard team={match.away} players={away} />

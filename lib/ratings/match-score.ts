@@ -1,14 +1,17 @@
 import type { MatchComponent, RatedMatchPlayer, RawMatchPlayer } from "./match-types";
+import { SEASON_COHORT_MIN_MINUTES, seasonCohorts } from "./season-cohorts";
 
 /**
  * تقييم الماتش الواحد. نفس فكرة تقييم الموسم، بس محسوب جوه الماتش:
  * كل لاعب بيتقارن بلاعيبة مركزه في نفس الماتش، والأرقام كلها لكل 90 دقيقة.
  */
 export const MATCH_RATING = {
-  version: "v1",
+  version: "v1.1",
   /** أقل دقائق علشان اللاعب يدخل المقارنة، علشان بديل آخر 10 دقايق ما يتصدّرش. */
   minMinutes: 30,
   note: "ماتش واحد عينة صغيرة، وده بيخلي الأرقام الهجومية هي اللي بتحرك السكور أكتر من أي حاجة.",
+  /** المقارنة بتحصل على توزيع الموسم لنفس المركز، مش على لاعيبة الماتش. */
+  cohortMinMinutes: SEASON_COHORT_MIN_MINUTES,
 } as const;
 
 export const GROUP_LABELS: Record<string, string> = {
@@ -109,22 +112,29 @@ function percentile(sorted: number[], value: number): number {
 export function computeMatchRatings(raw: RawMatchPlayer[]): {
   rated: RatedMatchPlayer[];
   excluded: number;
-  groupSizes: Record<string, number>;
+  cohortSizes: Record<string, number>;
 } {
   const outfield = raw.filter((p) => p.group !== "GK");
   const pool: Player[] = outfield
     .filter((p) => p.minutes >= MATCH_RATING.minMinutes)
     .map((p) => ({ ...p, minutes90: p.minutes / 90 }));
 
-  const groupSizes: Record<string, number> = {};
-  for (const p of pool) groupSizes[p.group] = (groupSizes[p.group] ?? 0) + 1;
+  const cohortSizes: Record<string, number> = {
+    DF: seasonCohorts.DF.length,
+    MF: seasonCohorts.MF.length,
+    FW: seasonCohorts.FW.length,
+  };
 
+  // توزيع الموسم لكل مركز: الأرقام اللي بنقارن بيها أداء الماتش.
   const columns = new Map<string, number[]>();
-  for (const [group, defs] of Object.entries(DEFS)) {
-    for (const d of defs) {
-      const values = pool.filter((p) => p.group === group).map((p) => d.get(p)).sort((a, b) => a - b);
-      columns.set(`${group}:${d.key}`, values);
-    }
+  for (const group of ["DF", "MF", "FW"] as const) {
+    const cohort = seasonCohorts[group];
+    columns.set(`${group}:goals`, cohort.map((p) => p.goals90).sort((a, b) => a - b));
+    columns.set(`${group}:assists`, cohort.map((p) => p.assists90).sort((a, b) => a - b));
+    columns.set(`${group}:defensive`, cohort.map((p) => p.defensive90).sort((a, b) => a - b));
+    columns.set(`${group}:sot`, cohort.map((p) => p.sot90).sort((a, b) => a - b));
+    columns.set(`${group}:net_fouls`, cohort.map((p) => p.netFouls90).sort((a, b) => a - b));
+    columns.set(`${group}:minutes`, cohort.map((p) => p.minutesShare).sort((a, b) => a - b));
   }
 
   const rated: RatedMatchPlayer[] = pool.map((p) => {
@@ -146,5 +156,5 @@ export function computeMatchRatings(raw: RawMatchPlayer[]): {
   });
 
   rated.sort((a, b) => b.score - a.score);
-  return { rated, excluded: outfield.length - pool.length, groupSizes };
+  return { rated, excluded: outfield.length - pool.length, cohortSizes };
 }
