@@ -17,9 +17,14 @@ export function Standings({ data }: { data: PublishedStandingsData | null }) {
         </time>
       </div>
       <StandingsTable rows={data.rows} caption={`ترتيب الدوري المصري وفقًا لآخر جدول منشور في مقال: ${data.title}`} />
-      <Link href={`/articles/${data.slug}`} className="mt-3 block text-sm leading-6 font-bold text-lime hover:underline">
-        المصدر: {data.title}
-      </Link>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
+        <Link href={`/articles/${data.slug}`} className="font-bold text-lime hover:underline">
+          المصدر: {data.title}
+        </Link>
+        {data.sourceName && (data.sourceUrl
+          ? <a href={data.sourceUrl} target="_blank" rel="noreferrer" className="text-ink-muted hover:text-lime">بيانات الجدول: {data.sourceName}</a>
+          : <span className="text-ink-muted">بيانات الجدول: {data.sourceName}</span>)}
+      </div>
     </Card>
   );
 }
