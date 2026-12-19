@@ -13,9 +13,7 @@ export function formatDate(iso: string) {
 }
 
 function Cover({ post, sizes, className }: { post: PostCard; sizes: string; className: string }) {
-  if (!post.mainImage?.asset) {
-    return <div className={`pitch-placeholder ${className}`} aria-hidden="true" />;
-  }
+  if (!post.mainImage?.asset) return null;
   return (
     <Image
       src={urlFor(post.mainImage).width(1200).height(675).url()}
@@ -31,9 +29,11 @@ function Cover({ post, sizes, className }: { post: PostCard; sizes: string; clas
 export function ArticleCard({ post }: { post: PostCard }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface-raised">
-      <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true">
-        <Cover post={post} sizes="(min-width: 1024px) 360px, 100vw" className="aspect-video w-full" />
-      </Link>
+      {post.mainImage?.asset && (
+        <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true">
+          <Cover post={post} sizes="(min-width: 1024px) 360px, 100vw" className="aspect-video w-full" />
+        </Link>
+      )}
       <div className="flex flex-1 flex-col items-start gap-2 p-4">
         {post.category && (
           <Link href={`/category/${post.category.slug}`}>
