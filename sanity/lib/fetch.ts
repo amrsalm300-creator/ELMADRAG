@@ -188,7 +188,7 @@ export const getAllPlayerMatches = (season: string) =>
   sanityFetch<import("@/lib/ratings/season").PlayerMatchRow[]>(ALL_PLAYER_MATCHES_QUERY, { season }, []);
 
 export type StandingsCardRow = { position?: number; team?: string; played?: number; won?: number; drawn?: number; lost?: number; goalsFor?: number; goalsAgainst?: number; points?: number };
-export type StandingsCardSource = { standingsCompetition?: string; title?: string; slug?: string; publishedAt?: string; standingsSource?: string; standingsSourceUrl?: string; leagueTable?: StandingsCardRow[] };
+export type StandingsCardSource = { standingsCompetition?: string; title?: string; slug?: string; publishedAt?: string; standingsSource?: string; standingsSourceUrl?: string; standingsUpdatedAt?: string; leagueTable?: StandingsCardRow[] };
 
 export const getStandingsCards = async (): Promise<StandingsCardSource[]> => {
   const rows = await sanityFetchLatest<StandingsCardSource[]>(STANDINGS_CARDS_QUERY, {}, []);
