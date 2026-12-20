@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -9,7 +10,7 @@ import { PostsPager, pageFromParam } from "@/components/PostsPager";
 import { SectionTitle } from "@/components/ui";
 import { getCategories, getPostsCount, getPostsPage } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "المقالات | المدرج" };
+export const metadata: Metadata = pageMetadata({ title: "المقالات | المدرج", path: "/articles" });
 
 const PAGE_SIZE = 24;
 
