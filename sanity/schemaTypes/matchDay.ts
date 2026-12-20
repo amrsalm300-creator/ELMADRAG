@@ -58,6 +58,45 @@ export const matchDayType = defineType({
     }),
     defineField({ name: "providerUpdatedAt", title: "آخر تحديث من المصدر", type: "datetime" }),
     defineField({
+      name: "previewPublished",
+      title: "المعاينة منشورة",
+      description: "لما تكون مفعّلة، المعاينة بتظهر في صفحة المباريات وفي الرئيسية.",
+      type: "boolean",
+      initialValue: false,
+    }),
+    defineField({ name: "previewTitle", title: "عنوان المعاينة", type: "string" }),
+    defineField({
+      name: "previewBody",
+      title: "نص المعاينة",
+      type: "array",
+      of: [{ type: "block" }],
+    }),
+    defineField({
+      name: "previewImage",
+      title: "صورة المعاينة",
+      type: "image",
+      options: { hotspot: true },
+    }),
+    defineField({ name: "previewImageAlt", title: "وصف صورة المعاينة", type: "string" }),
+    defineField({
+      name: "previewChannels",
+      title: "القنوات الناقلة",
+      description: "قناة أو أكثر، ولكل قناة المعلق لو موجود.",
+      type: "array",
+      of: [
+        {
+          type: "object",
+          name: "previewChannel",
+          title: "قناة",
+          fields: [
+            defineField({ name: "channel", title: "اسم القناة", type: "string", validation: (rule) => rule.required() }),
+            defineField({ name: "commentator", title: "المعلق", type: "string" }),
+          ],
+          preview: { select: { title: "channel", subtitle: "commentator" } },
+        },
+      ],
+    }),
+    defineField({
       name: "sourceUrl",
       title: "صفحة المباراة في المصدر",
       type: "url",
