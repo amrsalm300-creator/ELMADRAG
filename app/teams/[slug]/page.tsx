@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
+import { arabicPlayerName } from "@/lib/player-names";
 import { computeRecentForm } from "@/lib/team-form";
 import { getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
@@ -70,7 +71,7 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
             <th scope="col" className="px-3 py-2 text-end">الإجمالي التراكمي</th>
           </tr></thead>
           <tbody>{teamPlayers.map((player) => <tr key={player.playerId} className="border-b border-line/60 last:border-0">
-            <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(player.playerId)}?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">{player.player}</Link></td>
+            <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(player.playerId)}?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">{arabicPlayerName(player.player)}</Link></td>
             <td className="px-3 py-2 text-end tabular-nums">{format.format(player.matches)}</td>
             <td className="px-3 py-2 text-end tabular-nums">{format.format(player.minutes)}</td>
             <td className="px-3 py-2 text-end tabular-nums">{player.lastRating === undefined ? "—" : format.format(player.lastRating)}</td>
