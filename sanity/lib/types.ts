@@ -27,6 +27,12 @@ export type MatchDayItem = {
   liveMinute?: string;
   providerUpdatedAt?: string;
   sourceUrl?: string;
+  previewPublished?: boolean;
+  previewTitle?: string;
+  previewBody?: PortableTextBlock[];
+  previewImage?: SanityImage;
+  previewImageAlt?: string;
+  previewChannels?: { channel?: string; commentator?: string }[];
 };
 
 export type PostCard = {
