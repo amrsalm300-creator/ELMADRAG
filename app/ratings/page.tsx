@@ -16,22 +16,35 @@ async function LeagueCards() {
   await connection();
   const rows = await getAllPlayerMatches(CURRENT_SEASON);
   const format = new Intl.NumberFormat("ar-EG");
-  return <div className="space-y-3">
-    <h2 className="font-display text-xl text-lime">الدوريات · {CURRENT_SEASON}</h2>
-    <p className="text-sm text-ink-muted">اختار الدوري، بعدها الفريق، وبعدها لاعب — وتشوف تقييمه التراكمي ومبارياته.</p>
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {RATINGS_LEAGUES.map((league) => {
-        const leagueRows = rowsForLeague(rows, league);
-        const teams = teamsInLeague(leagueRows);
-        const players = new Set(leagueRows.map((row) => row.playerId)).size;
-        return <li key={league.slug} className="rounded-xl border border-line bg-surface-raised p-4">
-          <Link href={`/ratings/leagues/${league.slug}`} className="font-display text-lg font-bold text-lime hover:underline">{league.name}</Link>
-          {teams.length ? <p className="mt-1 text-sm text-ink-muted">{format.format(teams.length)} فريق · {format.format(players)} لاعب · {format.format(new Set(leagueRows.map((row) => row.matchId)).size)} مباراة</p> : <p className="mt-1 text-sm text-ink-muted">مفيش تقييمات مسجلة للدوري ده لسه.</p>}
-          <Link href={`/ratings/leagues/${league.slug}`} className="mt-3 inline-block text-sm font-bold text-lime hover:underline">فرق الدوري ←</Link>
-        </li>;
-      })}
-    </ul>
-    <p className="text-sm"><Link href={`/ratings/players?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">قائمة اللاعبين الكاملة بكل الدوريات ←</Link></p>
+  const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+  const lastLabel = (value: string) => (value ? dates.format(new Date(`${value}T12:00:00.000Z`)) : "—");
+  const sections = RATINGS_LEAGUES.map((league) => ({ league, teams: teamsInLeague(rowsForLeague(rows, league)) }))
+    .filter((section) => section.teams.length > 0 || section.league.slug !== "other");
+
+  return <div className="space-y-6">
+    <div className="space-y-1">
+      <h2 className="font-display text-xl text-lime">كروت الأندية · {CURRENT_SEASON}</h2>
+      <p className="text-sm text-ink-muted">اضغط على كارت النادي تفتح صفحته: تقييم كل لاعب في آخر مباراة، وتقييمه التراكمي على مدار الموسم.</p>
+    </div>
+    {sections.map(({ league, teams }) => <section key={league.slug} className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-lg text-ink">{league.name}</h3>
+        {teams.length > 0 && <Link href={`/ratings/leagues/${league.slug}`} className="text-xs font-bold text-lime hover:underline">{format.format(teams.length)} فريق ←</Link>}
+      </div>
+      {teams.length ? <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {teams.slice(0, 9).map((team) => <li key={team.teamSlug} className="rounded-xl border border-line bg-surface-raised p-4">
+          <Link href={`/teams/${encodeURIComponent(team.teamSlug)}`} className="font-display text-lg font-bold text-lime hover:underline">{arabicTeamName(team.team)}</Link>
+          <p className="mt-1 text-sm text-ink-muted">{format.format(team.players)} لاعب · {format.format(team.matches)} مباراة</p>
+          <p className="mt-1 text-xs text-ink-muted">آخر مباراة {lastLabel(team.lastMatchDate)} · مجموع التقييمات {format.format(team.total)}</p>
+        </li>)}
+      </ul> : <p className="rounded-xl border border-dashed border-line p-4 text-sm">
+        {league.slug === "egypt"
+          ? "المصدر الحالي لبيانات المباريات مابيوفرش تقييمات لاعبين للدوري المصري، فمفيش أرقام نعرضها هنا. الفريق بيظهر أول ما تبقى بياناته متاحة من مصدر معتمد."
+          : `مفيش تقييمات مسجلة لفرق ${league.name} في ${CURRENT_SEASON} لحد دلوقتي.`}
+      </p>}
+      {teams.length > 9 && <p className="text-xs"><Link href={`/ratings/leagues/${league.slug}`} className="font-bold text-lime hover:underline">كل فرق {league.name} ←</Link></p>}
+    </section>)}
+    <p className="text-sm"><Link href={`/ratings/players?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">قائمة اللاعبين الكاملة بكل الدوريات ←</Link> · <Link href="/ratings/players/directory" className="font-bold text-lime hover:underline">اللاعبون بالفريق ←</Link></p>
   </div>;
 }
 
