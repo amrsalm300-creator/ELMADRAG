@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -7,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { arabicTeamName, matchDayWindowDates, matchTimeFormatter } from "@/lib/match-day";
 import { getMatchDay, getPublishedPreviews } from "@/sanity/lib/fetch";
-export const metadata: Metadata = { title: "المباريات اليوم والأمس وغدًا | المدرج" };
+export const metadata: Metadata = pageMetadata({ title: "المباريات اليوم والأمس وغدًا | المدرج", path: "/matches" });
 
 async function ResultsPanel() {
   await connection();
