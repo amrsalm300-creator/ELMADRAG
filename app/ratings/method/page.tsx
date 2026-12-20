@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
+import { RatingsNav } from "@/components/RatingsNav";
 
 export const metadata: Metadata = { title: "طريقة حساب تقييم اللاعب | المدرج", description: "الصيغة الثابتة لتقييم كل لاعب في كل مباراة والتقييم التراكمي للموسم." };
 
@@ -18,6 +19,7 @@ const rows: [string, string][] = [
 export default function MethodPage() {
   return <ContentPage title="طريقة حساب التقييم" active="/ratings">
     <div className="space-y-5">
+      <RatingsNav active="/ratings/method" />
       <p>تقييم المباراة بيتحسب من الأرقام المسجلة في الماتش نفسه، وبعد كده بيتجمع مع كل مباراة قبلها عشان يطلع التقييم التراكمي للموسم. الموسم بيبدأ من صفر، والصيغة ثابتة من أول الموسم ومش بتتظبط في النص، عشان رقم ديسمبر يعني نفس الحاجة في مايو.</p>
       <section className="space-y-2">
         <h2 className="font-display text-xl text-lime">الصيغة · إصدار ١٫٠</h2>
