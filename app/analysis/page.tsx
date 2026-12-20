@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -7,7 +8,7 @@ import { PostsPager, pageFromParam } from "@/components/PostsPager";
 import { SectionTitle } from "@/components/ui";
 import { getPostsCount, getPostsPage } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "التحليل | المدرج", description: "تحليل المباريات: قراءة في أداء الفرق واللاعبين بعد كل مباراة." };
+export const metadata: Metadata = pageMetadata({ title: "التحليل | المدرج", description: "تحليل المباريات: قراءة في أداء الفرق واللاعبين بعد كل مباراة.", path: "/analysis" });
 
 const PAGE_SIZE = 24;
 
