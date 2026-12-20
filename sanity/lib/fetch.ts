@@ -10,6 +10,7 @@ import {
   LATEST_POSTS_QUERY,
   MATCH_DAY_QUERY,
   MATCH_BY_PROVIDER_ID_QUERY,
+  PUBLISHED_PREVIEWS_QUERY,
   PLAYER_RATINGS_QUERY,
   PLAYER_MATCHES_BY_PLAYER_QUERY,
   ALL_PLAYER_MATCHES_QUERY,
@@ -109,6 +110,9 @@ export const getRecentFormMatches = async () => {
   const days = await Promise.all(dates.map((date) => getMatchDay(date)));
   return { start: dates[0], end, matches: days.flat() };
 };
+
+export const getPublishedPreviews = async (limit = 30) =>
+  (await sanityFetchLatest<MatchDayItem[]>(PUBLISHED_PREVIEWS_QUERY, { limit }, [])).map(toArabicMatch);
 
 export const getMatchByProviderId = async (providerEventId: string) => {
   const match = await sanityFetch<MatchDayItem | null>(MATCH_BY_PROVIDER_ID_QUERY, { providerEventId }, null);
