@@ -14,12 +14,12 @@ const postCard = /* groq */ `
 export const CATEGORIES_QUERY = defineQuery(`
   *[_type == "category" && defined(slug.current)] | order(order asc, title asc) {
     _id, title, "slug": slug.current, description,
-    "count": count(*[_type == "post" && references(^._id) && publishedAt <= now()])
+    "count": count(*[_type == "post" && references(^._id) && publishedAt <= now() && !defined(standingsCompetition)])
   }
 `);
 
 export const LATEST_POSTS_QUERY = defineQuery(`
-  *[_type == "post" && defined(slug.current) && publishedAt <= now()]
+  *[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)]
     | order(publishedAt desc) [0...$limit] { ${postCard} }
 `);
 
@@ -86,7 +86,7 @@ export const SEARCH_POSTS_QUERY = defineQuery(`
 export const CATEGORY_WITH_POSTS_QUERY = defineQuery(`
   *[_type == "category" && slug.current == $slug][0] {
     _id, title, "slug": slug.current, description,
-    "posts": *[_type == "post" && references(^._id) && defined(slug.current) && publishedAt <= now()]
+    "posts": *[_type == "post" && references(^._id) && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)]
       | order(publishedAt desc) { ${postCard} }
   }
 `);
@@ -101,7 +101,7 @@ export const POST_QUERY = defineQuery(`
 `);
 
 export const POST_SLUGS_QUERY = defineQuery(`
-  *[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc) [0...50] { "slug": slug.current }
+  *[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)] | order(publishedAt desc) [0...50] { "slug": slug.current }
 `);
 
 export const CATEGORY_SLUGS_QUERY = defineQuery(`
