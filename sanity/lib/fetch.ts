@@ -11,6 +11,10 @@ import {
   MATCH_DAY_QUERY,
   MATCH_BY_PROVIDER_ID_QUERY,
   PUBLISHED_PREVIEWS_QUERY,
+  SITEMAP_QUERY,
+  POSTS_PAGE_QUERY,
+  POSTS_PAGE_COUNT_QUERY,
+  MATCH_RATING_COUNT_QUERY,
   PLAYER_RATINGS_QUERY,
   PLAYER_MATCHES_BY_PLAYER_QUERY,
   ALL_PLAYER_MATCHES_QUERY,
@@ -152,6 +156,26 @@ export const getCategories = () => sanityFetch<Category[]>(CATEGORIES_QUERY, {},
 
 export const getLatestPosts = (limit = 12) =>
   sanityFetchLatest<PostCard[]>(LATEST_POSTS_QUERY, { limit }, []);
+
+export type SitemapData = {
+  posts: { slug: string; _updatedAt: string }[];
+  categories: { slug: string }[];
+  teams: (string | null)[];
+  players: (string | null)[];
+  matches: string[];
+};
+
+export const getSitemapData = () =>
+  sanityFetchLatest<SitemapData>(SITEMAP_QUERY, {}, { posts: [], categories: [], teams: [], players: [], matches: [] });
+
+export const getPostsPage = (start: number, end: number, category: string | null = null) =>
+  sanityFetchLatest<PostCard[]>(POSTS_PAGE_QUERY, { start, end, category }, []);
+
+export const getPostsCount = (category: string | null = null) =>
+  sanityFetchLatest<number>(POSTS_PAGE_COUNT_QUERY, { category }, 0);
+
+export const getMatchRatingCount = (matchId: string) =>
+  sanityFetchLatest<number>(MATCH_RATING_COUNT_QUERY, { matchId }, 0);
 
 export const getLatestEgyptStandings = async (): Promise<PublishedStandings | null> => {
   const article = await sanityFetchLatest<StandingsArticle | null>(LATEST_EGYPT_STANDINGS_QUERY, {}, null);
