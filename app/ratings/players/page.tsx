@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import Link from "next/link";
+import { ContentPage } from "@/components/ContentPage";
+import { arabicTeamName } from "@/lib/match-day";
+import { getAllPlayerMatches } from "@/sanity/lib/fetch";
+import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
+
+export const metadata: Metadata = { title: "تقييمات اللاعبين | المدرج", description: "تقييم تراكمي لكل لاعب من مبارياته في الموسم." };
+
+async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
+  const { season: seasonParam } = await searchParams;
+  const season = seasonFromSlug(seasonParam);
+  await connection();
+  const rows = await getAllPlayerMatches(season);
+  const format = new Intl.NumberFormat("ar-EG");
+  const byPlayer = new Map<string, { player: string; team?: string; playerId: string; rows: typeof rows }>();
+  for (const row of rows) {
+    const entry = byPlayer.get(row.playerId) ?? { player: row.player, team: row.team, playerId: row.playerId, rows: [] };
+    entry.rows.push(row);
+    byPlayer.set(row.playerId, entry);
+  }
+  const players = [...byPlayer.values()].map((entry) => {
+    const running = withRunningTotals(entry.rows);
+    return { ...entry, matches: running.length, total: running.at(-1)?.cumulative ?? 0, minutes: entry.rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0) };
+  }).sort((a, b) => b.total - a.total);
+
+  return <div className="space-y-4">
+    <p>التقييم تراكمي: كل مباراة بتضيف تقييمها على إجمالي اللاعب من المباريات اللي قبلها. الموسم بيبدأ من صفر، والصيغة ثابتة من أول الموسم — <Link className="font-bold text-lime underline" href="/ratings/method">طريقة الحساب</Link>.</p>
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      {SEASONS.map((item) => <Link key={item} href={`/ratings/players?season=${seasonSlug(item)}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item === season ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item}</Link>)}
+      <a href={`/ratings/players/export.csv?season=${seasonSlug(season)}`} download className="rounded-lg bg-surface-raised px-3 py-1 font-bold text-lime hover:bg-surface">تنزيل كل اللاعبين CSV</a>
+    </div>
+    {players.length ? <div className="overflow-x-auto rounded-lg border border-line">
+      <table className="w-full min-w-[640px] text-sm">
+        <thead><tr className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
+          <th scope="col" className="px-3 py-2 text-start">#</th>
+          <th scope="col" className="px-3 py-2 text-start">اللاعب</th>
+          <th scope="col" className="px-3 py-2 text-start">الفريق</th>
+          <th scope="col" className="px-3 py-2 text-end">مباريات</th>
+          <th scope="col" className="px-3 py-2 text-end">دقائق</th>
+          <th scope="col" className="px-3 py-2 text-end">الإجمالي التراكمي</th>
+        </tr></thead>
+        <tbody>{players.slice(0, 300).map((entry, index) => <tr key={entry.playerId} className="border-b border-line/60 last:border-0">
+          <td className="px-3 py-2">{format.format(index + 1)}</td>
+          <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(entry.playerId)}?season=${seasonSlug(season)}`} className="font-bold text-lime hover:underline">{entry.player}</Link></td>
+          <td className="px-3 py-2">{entry.team ? arabicTeamName(entry.team) : "—"}</td>
+          <td className="px-3 py-2 text-end tabular-nums">{format.format(entry.matches)}</td>
+          <td className="px-3 py-2 text-end tabular-nums">{format.format(entry.minutes)}</td>
+          <td className="px-3 py-2 text-end font-bold tabular-nums text-lime">{format.format(entry.total)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <p className="rounded-xl border border-dashed border-line p-5">مفيش تقييمات لاعبين مسجلة لموسم {season} لحد دلوقتي.</p>}
+    <p className="text-xs">{format.format(players.length)} لاعب في القائمة (بنعرض أول ٣٠٠). الموسم الحالي {CURRENT_SEASON}.</p>
+    <Link className="font-bold text-lime hover:underline" href="/ratings">العودة إلى تقييم الفرق</Link>
+  </div>;
+}
+
+export default function PlayersRatingsPage({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
+  return <ContentPage title="تقييمات اللاعبين" active="/ratings">
+    <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقييمات اللاعبين...</p>}><PlayersIndex searchParams={searchParams} /></Suspense>
+  </ContentPage>;
+}
