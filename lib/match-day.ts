@@ -17,6 +17,9 @@ export type MatchDayItem = {
   liveMinute?: string;
   providerUpdatedAt?: string;
   sourceUrl?: string;
+  previewPublished?: boolean;
+  previewTitle?: string;
+  previewChannels?: { channel?: string; commentator?: string }[];
 };
 
 export type MatchDayWindow = {
