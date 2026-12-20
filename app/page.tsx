@@ -5,6 +5,7 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { HomeEditorial } from "@/components/HomeSections";
 import { StandingsGrid } from "@/components/StandingsGrid";
 import { HomeMatchesSection } from "@/components/HomeMatchesSection";
+import { OtherSportsSection } from "@/components/OtherSportsSection";
 import type { StandingsCardData } from "@/components/StandingsGrid";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { Newsletter } from "@/components/Newsletter";
@@ -66,6 +67,12 @@ async function PublishedMatchesSection() {
   return <HomeMatchesSection today={today} tomorrow={tomorrow} />;
 }
 
+async function PublishedOtherSports() {
+  await connection();
+  const posts = await getLatestPosts(100);
+  return <OtherSportsSection posts={posts} />;
+}
+
 async function PublishedEditorial() {
   const [posts, categories] = await Promise.all([getLatestPosts(6), getCategories()]);
   const categoryFeeds = await Promise.all(categories.map((category) => getCategoryWithPosts(category.slug)));
@@ -96,6 +103,9 @@ export default function Home() {
           </Suspense>
           <Suspense fallback={loadingPanel("بنحمّل المقالات...")}>
             <PublishedEditorial />
+          </Suspense>
+          <Suspense fallback={loadingPanel("بنحمّل ألعاب أخرى...")}>
+            <PublishedOtherSports />
           </Suspense>
         </div>
       </main>
