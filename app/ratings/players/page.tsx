@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { RatingsNav } from "@/components/RatingsNav";
 import { arabicTeamName } from "@/lib/match-day";
+import { arabicPlayerName } from "@/lib/player-names";
 import { getAllPlayerMatches } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
@@ -46,7 +47,7 @@ async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?:
         </tr></thead>
         <tbody>{players.slice(0, 300).map((entry, index) => <tr key={entry.playerId} className="border-b border-line/60 last:border-0">
           <td className="px-3 py-2">{format.format(index + 1)}</td>
-          <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(entry.playerId)}?season=${seasonSlug(season)}`} className="font-bold text-lime hover:underline">{entry.player}</Link></td>
+          <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(entry.playerId)}?season=${seasonSlug(season)}`} className="font-bold text-lime hover:underline">{arabicPlayerName(entry.player)}</Link></td>
           <td className="px-3 py-2">{entry.team ? arabicTeamName(entry.team) : "—"}</td>
           <td className="px-3 py-2 text-end tabular-nums">{format.format(entry.matches)}</td>
           <td className="px-3 py-2 text-end tabular-nums">{format.format(entry.minutes)}</td>
