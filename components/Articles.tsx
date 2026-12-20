@@ -96,6 +96,62 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
 
 export const bodyComponents: PortableTextComponents = {
   types: {
+    dataTable: ({ value }) => {
+      const columns: { title?: string; align?: string }[] = value?.columns ?? [];
+      const rows: { cells?: string[] }[] = value?.rows ?? [];
+      if (columns.length < 2 || rows.length === 0) return null;
+      return (
+        <figure className="my-6">
+          <div className="overflow-x-auto rounded-xl border border-line">
+            <table className="w-full min-w-[420px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
+                  {columns.map((column, index) => (
+                    <th
+                      key={`col-${index}`}
+                      scope="col"
+                      className={index === 0
+                        ? "w-full px-3 py-2 text-start font-bold"
+                        : `whitespace-nowrap px-3 py-2 tabular-nums ${column.align === "start" ? "text-start" : "text-end"}`}
+                    >
+                      {column.title}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, rowIndex) => (
+                  <tr
+                    key={`row-${rowIndex}`}
+                    className={`border-b border-line/60 last:border-0 ${value?.highlightRow === rowIndex + 1 ? "bg-lime/10" : ""}`}
+                  >
+                    {columns.map((column, cellIndex) => {
+                      const cell = row.cells?.[cellIndex] ?? "";
+                      return cellIndex === 0 ? (
+                        <th key={`cell-${cellIndex}`} scope="row" className="px-3 py-2 text-start font-bold text-ink">{cell}</th>
+                      ) : (
+                        <td
+                          key={`cell-${cellIndex}`}
+                          className={`whitespace-nowrap px-3 py-2 tabular-nums ${column.align === "start" ? "text-start" : "text-end"} ${value?.highlightRow === rowIndex + 1 ? "font-bold text-lime" : ""}`}
+                        >
+                          {cell}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(value?.caption || value?.source) && (
+            <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+              <span>{value?.caption}</span>
+              {value?.source && <span>المصدر: {value.source}</span>}
+            </figcaption>
+          )}
+        </figure>
+      );
+    },
     image: ({ value }) =>
       value?.asset ? (
         <figure className="my-6">
