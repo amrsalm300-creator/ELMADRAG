@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { ArticleCard } from "@/components/Articles";
 import { otherSports } from "@/lib/sample-data";
 import { getLatestPosts } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "ألعاب أخرى | المدرج", description: "مقالات وأخبار التنس وكرة اليد والطائرة والسلة وغيرها." };
+export const metadata: Metadata = pageMetadata({ title: "ألعاب أخرى | المدرج", description: "مقالات وأخبار التنس وكرة اليد والطائرة والسلة وغيرها.", path: "/other-sports" });
 
 async function OtherSportsContents() {
   await connection();
