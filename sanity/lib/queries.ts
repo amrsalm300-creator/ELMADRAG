@@ -105,3 +105,21 @@ export const POST_SLUGS_QUERY = defineQuery(`
 export const CATEGORY_SLUGS_QUERY = defineQuery(`
   *[_type == "category" && defined(slug.current)] { "slug": slug.current }
 `);
+
+export const PLAYER_MATCHES_BY_PLAYER_QUERY = defineQuery(`
+  *[_type == "playerMatch" && playerId == $playerId && season == $season]
+    | order(matchDate asc, matchId asc) {
+      _id, season, matchId, matchDate, competition, team, opponent, player, playerId,
+      positionGroup, started, minutes, goals, assists, ownGoals, yellowCards, redCards,
+      result, rating, formulaVersion, sourceName, sourceUrl
+    }
+`);
+
+export const ALL_PLAYER_MATCHES_QUERY = defineQuery(`
+  *[_type == "playerMatch" && season == $season]
+    | order(player asc, matchDate asc) {
+      _id, season, matchId, matchDate, competition, team, opponent, player, playerId,
+      positionGroup, started, minutes, goals, assists, ownGoals, yellowCards, redCards,
+      result, rating, formulaVersion, sourceName, sourceUrl
+    }
+`);
