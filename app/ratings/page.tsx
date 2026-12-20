@@ -3,10 +3,36 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
-import { getRecentFormMatches } from "@/sanity/lib/fetch";
+import { getAllPlayerMatches, getRecentFormMatches } from "@/sanity/lib/fetch";
+import { RATINGS_LEAGUES, rowsForLeague, teamsInLeague } from "@/lib/ratings/leagues";
+import { CURRENT_SEASON, seasonSlug } from "@/lib/ratings/season";
+import { RatingsNav } from "@/components/RatingsNav";
 import { computeRecentForm } from "@/lib/team-form";
 
-export const metadata: Metadata = { title: "تقييم الفرق | المدرج", description: "تقييم فورمة الفرق من النتائج المكتملة خلال آخر ثلاثة أيام." };
+export const metadata: Metadata = { title: "التقييمات | المدرج", description: "تقييمات تراكمية للاعبين حسب الدوري والفريق، وطريقة الحساب المنشورة." };
+
+async function LeagueCards() {
+  await connection();
+  const rows = await getAllPlayerMatches(CURRENT_SEASON);
+  const format = new Intl.NumberFormat("ar-EG");
+  return <div className="space-y-3">
+    <h2 className="font-display text-xl text-lime">الدوريات · {CURRENT_SEASON}</h2>
+    <p className="text-sm text-ink-muted">اختار الدوري، بعدها الفريق، وبعدها لاعب — وتشوف تقييمه التراكمي ومبارياته.</p>
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {RATINGS_LEAGUES.map((league) => {
+        const leagueRows = rowsForLeague(rows, league);
+        const teams = teamsInLeague(leagueRows);
+        const players = new Set(leagueRows.map((row) => row.playerId)).size;
+        return <li key={league.slug} className="rounded-xl border border-line bg-surface-raised p-4">
+          <Link href={`/ratings/leagues/${league.slug}`} className="font-display text-lg font-bold text-lime hover:underline">{league.name}</Link>
+          {teams.length ? <p className="mt-1 text-sm text-ink-muted">{format.format(teams.length)} فريق · {format.format(players)} لاعب · {format.format(new Set(leagueRows.map((row) => row.matchId)).size)} مباراة</p> : <p className="mt-1 text-sm text-ink-muted">مفيش تقييمات مسجلة للدوري ده لسه.</p>}
+          <Link href={`/ratings/leagues/${league.slug}`} className="mt-3 inline-block text-sm font-bold text-lime hover:underline">فرق الدوري ←</Link>
+        </li>;
+      })}
+    </ul>
+    <p className="text-sm"><Link href={`/ratings/players?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">قائمة اللاعبين الكاملة بكل الدوريات ←</Link></p>
+  </div>;
+}
 
 async function RecentFormIndex() {
   await connection();
@@ -29,17 +55,18 @@ async function RecentFormIndex() {
       </table>
     </div> : <p className="rounded-xl border border-dashed border-line p-5">لا توجد نتائج مكتملة في هذه الفترة حتى الآن.</p>}
     <p className="text-xs">التقييم لا يستخدم ترتيب الدوري أو نتائج البيت والخارج أو بيانات موسم كامل. صفحات تقييم الموسم واللاعبين ستُملأ فقط بعد اعتماد مصدر بيانات مناسب.</p>
-    <div className="flex flex-wrap gap-4 text-sm font-bold">
-      <Link href="/ratings/players" className="text-lime hover:underline">تقييمات اللاعبين التراكمية</Link>
-      <Link href="/ratings/method" className="text-lime hover:underline">طريقة الحساب</Link>
-      <Link href="/ratings/teams" className="text-lime hover:underline">صفحات الفرق ذات النتائج الحديثة</Link>
-      <Link href="/statistics" className="text-lime hover:underline">إحصاءات اللاعبين</Link>
-    </div>
   </div>;
 }
 
 export default function RatingsPage() {
-  return <ContentPage title="تقييم فورمة الفرق" active="/statistics">
-    <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل نتائج الفترة...</p>}><RecentFormIndex /></Suspense>
+  return <ContentPage title="التقييمات" active="/statistics">
+    <div className="space-y-5">
+      <RatingsNav active="/ratings" />
+      <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل الدوريات...</p>}><LeagueCards /></Suspense>
+      <section className="space-y-3 border-t border-line pt-5">
+        <h2 className="font-display text-xl text-lime">فورمة آخر ثلاثة أيام</h2>
+        <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل نتائج الفترة...</p>}><RecentFormIndex /></Suspense>
+      </section>
+    </div>
   </ContentPage>;
 }
