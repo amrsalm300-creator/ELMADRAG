@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -9,7 +10,10 @@ import { arabicTeamName } from "@/lib/match-day";
 import { withRunningTotals } from "@/lib/ratings/season";
 import { getMatchByProviderId, getPlayerMatchesByMatch } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "تقييم لاعبي المباراة | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return pageMetadata({ title: "تقييم لاعبي المباراة | المدرج", path: `/ratings/matches/${id}` });
+}
 
 type Side = { team: string; rows: ReturnType<typeof withRunningTotals>; best?: ReturnType<typeof withRunningTotals>[number] };
 
