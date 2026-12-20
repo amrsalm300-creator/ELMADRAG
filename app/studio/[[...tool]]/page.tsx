@@ -2,7 +2,14 @@ import { NextStudio } from "next-sanity/studio";
 import config from "../../../sanity.config";
 import { isSanityConfigured } from "../../../sanity/env";
 
-export { metadata, viewport } from "next-sanity/studio";
+import type { Metadata } from "next";
+export { viewport } from "next-sanity/studio";
+
+// لوحة التحكم مش صفحة عامة: مفيش فهرسة، والعنوان ثابت.
+export const metadata: Metadata = {
+  title: "لوحة التحكم | المدرج",
+  robots: { index: false, follow: false },
+};
 
 // لوحة التحكم: من هنا بتكتب المقالات وتعمل التصنيفات (على رابط /studio).
 export default function StudioPage() {
