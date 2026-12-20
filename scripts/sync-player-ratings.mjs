@@ -120,6 +120,7 @@ console.log(`finished matches: ${matches.length}`);
 const docs = [];
 const skipped = [];
 for (const match of matches) {
+  const before = docs.length;
   let summary;
   try {
     summary = await getJson(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${match.providerEventId}`);
@@ -189,6 +190,11 @@ for (const match of matches) {
         sourceUrl: `https://www.espn.com/soccer/match/_/gameId/${match.providerEventId}`,
       });
     }
+  }
+
+  if (docs.length === before) {
+    skipped.push({ match: match.providerEventId, reason: "no lineup rows for either side" });
+    console.log(`match ${match.providerEventId} (${match.homeTeam} x ${match.awayTeam}): no lineup data, nothing written`);
   }
 }
 
