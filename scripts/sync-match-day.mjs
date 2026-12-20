@@ -191,7 +191,12 @@ async function sanityRequest(path, options = {}) {
 }
 
 async function existingDocuments() {
-  const query = `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{_id, providerEventId}`;
+  // بنقرا حقول المعاينة مع المستند، لأن المزامنة بتستبدل المستند بالكامل:
+  // من غير كده كانت المعاينات المنشورة بتتمسح مع كل تحديث لنتائج المباريات.
+  const query = `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{
+    _id, providerEventId,
+    previewPublished, previewTitle, previewBody, previewImage, previewImageAlt, previewChannels
+  }`;
   const parameters = new URLSearchParams({ query, "$start": JSON.stringify(start), "$end": JSON.stringify(end) });
   const result = await sanityRequest(`data/query/${dataset}?${parameters}`);
   return result.result ?? [];
@@ -220,8 +225,24 @@ if (dryRun) {
 
 const current = await existingDocuments();
 const ids = new Set(docs.map((doc) => doc._id));
+const editorialById = new Map(current.map((document) => [document._id, {
+  previewPublished: document.previewPublished,
+  previewTitle: document.previewTitle,
+  previewBody: document.previewBody,
+  previewImage: document.previewImage,
+  previewImageAlt: document.previewImageAlt,
+  previewChannels: document.previewChannels,
+}]));
+const withEditorial = (document) => {
+  const editorial = editorialById.get(document._id) ?? {};
+  const merged = { ...document };
+  for (const [key, value] of Object.entries(editorial)) {
+    if (value !== undefined && value !== null) merged[key] = value;
+  }
+  return merged;
+};
 const mutations = [
-  ...docs.map((document) => ({ createOrReplace: document })),
+  ...docs.map((document) => ({ createOrReplace: withEditorial(document) })),
   ...current.filter((document) => !ids.has(document._id)).map(({ _id }) => ({ delete: { id: _id } })),
 ];
 if (mutations.length > 0) {
