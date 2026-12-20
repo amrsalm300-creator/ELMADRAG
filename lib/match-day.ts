@@ -1,26 +1,7 @@
-import type { PostCard } from "@/sanity/lib/types";
+import type { MatchDayItem, PostCard } from "@/sanity/lib/types";
 import { resolveCompetitionName, resolveTeamName } from "@/lib/team-names";
 
-export type MatchStatus = "scheduled" | "inProgress" | "finished" | "postponed";
-
-export type MatchDayItem = {
-  _id: string;
-  providerEventId: string;
-  matchDate: string;
-  competition: string;
-  homeTeam: string;
-  awayTeam: string;
-  kickoffAt: string;
-  status: MatchStatus;
-  homeScore?: number;
-  awayScore?: number;
-  liveMinute?: string;
-  providerUpdatedAt?: string;
-  sourceUrl?: string;
-  previewPublished?: boolean;
-  previewTitle?: string;
-  previewChannels?: { channel?: string; commentator?: string }[];
-};
+export type { MatchDayItem, MatchStatus } from "@/sanity/lib/types";
 
 export type MatchDayWindow = {
   yesterday: MatchDayItem[];
