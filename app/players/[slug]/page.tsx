@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
+import { arabicPlayerName } from "@/lib/player-names";
 import { getPlayerMatches } from "@/sanity/lib/fetch";
 import { SEASONS, seasonFromSlug, seasonSlug, seasonTotals, withRunningTotals } from "@/lib/ratings/season";
 
@@ -35,7 +36,7 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="font-display text-2xl text-lime">{player}</h2>
+        <h2 className="font-display text-2xl text-lime">{arabicPlayerName(player)}</h2>
         <p className="mt-1 text-sm">{arabicTeamName(team)} · موسم {season}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
