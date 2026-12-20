@@ -12,6 +12,7 @@ import {
   MATCH_BY_PROVIDER_ID_QUERY,
   PUBLISHED_PREVIEWS_QUERY,
   SITEMAP_QUERY,
+  MATCH_DAYS_IN_MONTH_QUERY,
   POSTS_PAGE_QUERY,
   POSTS_PAGE_COUNT_QUERY,
   MATCH_RATING_COUNT_QUERY,
@@ -107,6 +108,11 @@ const toArabicMatch = (match: MatchDayItem): MatchDayItem => ({
 
 export const getMatchDay = async (date: string) =>
   (await sanityFetchLatest<MatchDayItem[]>(MATCH_DAY_QUERY, { date }, [])).map(toArabicMatch);
+
+export type MatchDaySummary = { date: string; status: string };
+
+export const getMatchDaysInMonth = async (start: string, end: string) =>
+  sanityFetchLatest<MatchDaySummary[]>(MATCH_DAYS_IN_MONTH_QUERY, { start, end }, []);
 
 export const getRecentFormMatches = async () => {
   const end = dateInCairo();
