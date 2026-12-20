@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cairo, Lalezar } from "next/font/google";
 import "./globals.css";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/site";
 
 const cairo = Cairo({
   variable: "--font-cairo",
@@ -16,6 +17,7 @@ const lalezar = Lalezar({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "المدرج | من قلب المدرج",
   description: "أخبار الكورة ونتايج الماتشات والتحليلات، من مكان المشجع.",
 };

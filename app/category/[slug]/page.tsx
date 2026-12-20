@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -17,8 +18,8 @@ export async function generateMetadata({ params }: PageProps<"/category/[slug]">
   const { slug } = await params;
   const category = slug === PLACEHOLDER ? null : await getCategoryWithPosts(slug);
   return category
-    ? { title: `${category.title} | المدرج`, description: category.description }
-    : { title: "المدرج" };
+    ? pageMetadata({ title: `${category.title} | المدرج`, description: category.description, path: `/category/${encodeURIComponent(slug)}` })
+    : { title: "المدرج", robots: { index: false, follow: true } };
 }
 
 export default async function CategoryPage({ params }: PageProps<"/category/[slug]">) {

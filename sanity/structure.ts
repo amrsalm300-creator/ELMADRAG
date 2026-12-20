@@ -22,5 +22,7 @@ export const structure: StructureResolver = (S) =>
             ),
         ),
       S.divider(),
+      S.documentTypeListItem("playerRating").title("تقييم اللاعبين"),
+      S.divider(),
       S.documentTypeListItem("category").title("التصنيفات"),
     ]);

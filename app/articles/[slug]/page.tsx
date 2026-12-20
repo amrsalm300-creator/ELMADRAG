@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -17,14 +18,14 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/articles/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const post = slug === PLACEHOLDER ? null : await getPost(slug);
-  if (!post) return { title: "المدرج" };
-  return {
+  if (!post) return { title: "المدرج", robots: { index: false, follow: true } };
+  return pageMetadata({
     title: `${post.title} | المدرج`,
     description: post.excerpt,
-    openGraph: post.mainImage?.asset
-      ? { images: [urlFor(post.mainImage).width(1200).height(630).url()] }
-      : undefined,
-  };
+    path: `/articles/${encodeURIComponent(slug)}`,
+    type: "article",
+    image: post.mainImage?.asset ? urlFor(post.mainImage).width(1200).height(630).url() : undefined,
+  });
 }
 
 export default async function ArticlePage({ params }: PageProps<"/articles/[slug]">) {

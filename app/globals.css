@@ -54,3 +54,20 @@ body {
     radial-gradient(ellipse 30% 60% at 92% 0%, rgb(255 255 255 / 0.14), transparent 70%),
     radial-gradient(ellipse 60% 80% at 50% 120%, rgb(163 230 53 / 0.12), transparent 70%);
 }
+
+@keyframes match-ticker-scroll {
+  to { transform: translate3d(0, calc(var(--ticker-distance) * -1), 0); }
+}
+
+.match-ticker-track {
+  animation: match-ticker-scroll var(--ticker-duration, 12s) linear infinite;
+  will-change: transform;
+}
+
+.match-ticker-viewport:hover .match-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-ticker-track { animation: none; }
+}

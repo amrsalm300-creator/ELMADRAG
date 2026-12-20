@@ -4,6 +4,7 @@ import { PortableText, type PortableTextComponents } from "next-sanity";
 import { urlFor } from "@/sanity/lib/image";
 import type { Category, Post, PostCard } from "@/sanity/lib/types";
 import { ChevronLeft } from "./Icons";
+import { BidiSafeTitle } from "./BidiSafeTitle";
 import { Tag } from "./ui";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
@@ -13,9 +14,7 @@ export function formatDate(iso: string) {
 }
 
 function Cover({ post, sizes, className }: { post: PostCard; sizes: string; className: string }) {
-  if (!post.mainImage?.asset) {
-    return <div className={`pitch-placeholder ${className}`} aria-hidden="true" />;
-  }
+  if (!post.mainImage?.asset) return null;
   return (
     <Image
       src={urlFor(post.mainImage).width(1200).height(675).url()}
@@ -31,9 +30,11 @@ function Cover({ post, sizes, className }: { post: PostCard; sizes: string; clas
 export function ArticleCard({ post }: { post: PostCard }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface-raised">
-      <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true">
-        <Cover post={post} sizes="(min-width: 1024px) 360px, 100vw" className="aspect-video w-full" />
-      </Link>
+      {post.mainImage?.asset && (
+        <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true">
+          <Cover post={post} sizes="(min-width: 1024px) 360px, 100vw" className="aspect-video w-full" />
+        </Link>
+      )}
       <div className="flex flex-1 flex-col items-start gap-2 p-4">
         {post.category && (
           <Link href={`/category/${post.category.slug}`}>
@@ -42,7 +43,7 @@ export function ArticleCard({ post }: { post: PostCard }) {
         )}
         <h3 className="text-lg font-bold leading-snug">
           <Link href={`/articles/${post.slug}`} prefetch={true} className="hover:text-lime">
-            {post.title}
+            <BidiSafeTitle title={post.title} />
           </Link>
         </h3>
         {post.excerpt && <p className="line-clamp-2 text-sm text-ink-muted">{post.excerpt}</p>}
@@ -93,8 +94,67 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
   );
 }
 
-const bodyComponents: PortableTextComponents = {
+export const bodyComponents: PortableTextComponents = {
   types: {
+    dataTable: ({ value }) => {
+      const columns: { title?: string; align?: string }[] = value?.columns ?? [];
+      const rows: { cells?: (string | number)[] }[] = value?.rows ?? [];
+      const digits = new Intl.NumberFormat("ar-EG");
+      const cellText = (cell: string | number | undefined) =>
+        typeof cell === "number" ? digits.format(cell).replace(/\u061C/gu, "") : cell ?? "";
+      if (columns.length < 2 || rows.length === 0) return null;
+      return (
+        <figure className="my-6">
+          <div className="overflow-x-auto rounded-xl border border-line">
+            <table className="w-full min-w-[420px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
+                  {columns.map((column, index) => (
+                    <th
+                      key={`col-${index}`}
+                      scope="col"
+                      className={index === 0
+                        ? "w-full px-3 py-2 text-start font-bold"
+                        : `whitespace-nowrap px-3 py-2 tabular-nums ${column.align === "start" ? "text-start" : "text-end"}`}
+                    >
+                      {column.title}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, rowIndex) => (
+                  <tr
+                    key={`row-${rowIndex}`}
+                    className={`border-b border-line/60 last:border-0 ${value?.highlightRow === rowIndex + 1 ? "bg-lime/10" : ""}`}
+                  >
+                    {columns.map((column, cellIndex) => {
+                      const cell = cellText(row.cells?.[cellIndex]);
+                      return cellIndex === 0 ? (
+                        <th key={`cell-${cellIndex}`} scope="row" className="px-3 py-2 text-start font-bold text-ink">{cell}</th>
+                      ) : (
+                        <td
+                          key={`cell-${cellIndex}`}
+                          className={`whitespace-nowrap px-3 py-2 tabular-nums ${column.align === "start" ? "text-start" : "text-end"} ${value?.highlightRow === rowIndex + 1 ? "font-bold text-lime" : ""}`}
+                        >
+                          {cell}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(value?.caption || value?.source) && (
+            <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+              <span>{value?.caption}</span>
+              {value?.source && <span>المصدر: {value.source}</span>}
+            </figcaption>
+          )}
+        </figure>
+      );
+    },
     image: ({ value }) =>
       value?.asset ? (
         <figure className="my-6">
@@ -146,7 +206,7 @@ export function ArticleView({ post }: { post: Post }) {
         )}
       </nav>
       {post.category && <Tag>{post.category.title}</Tag>}
-      <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl">{post.title}</h1>
+      <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl"><BidiSafeTitle title={post.title} /></h1>
       <p className="mt-3 text-sm text-ink-muted">
         {post.author && <>بقلم {post.author} · </>}
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
