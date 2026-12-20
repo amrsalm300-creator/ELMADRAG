@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
 import { arabicSlug } from "@/lib/match-day";
@@ -29,6 +30,15 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
       </div>
     </section>
     <p className="rounded-xl border border-line bg-surface-raised p-4">تقييمات اللاعبين وإحصاءات الموسم غير متاحة لهذه المباراة من مصدر معتمد حاليًا، لذلك لا نعرض أرقامًا تقديرية.</p>
+    {match.previewPublished && (
+      <Link href={`/matches/${encodeURIComponent(match.providerEventId)}/preview`} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised p-4 hover:border-lime">
+        <span>
+          <span className="block text-xs font-bold text-ink-muted">معاينة المباراة</span>
+          <span className="mt-1 block text-base font-bold text-ink">{match.previewTitle ?? `موعد مباراة ${match.homeTeam} و${match.awayTeam} والقنوات الناقلة`}</span>
+        </span>
+        <span className="font-bold text-lime">اقرأ المعاينة ←</span>
+      </Link>
+    )}
     {match.sourceUrl && <a href={match.sourceUrl} target="_blank" rel="noreferrer" className="font-bold text-lime underline">مصدر تفاصيل المباراة</a>}
   </div>;
 }
