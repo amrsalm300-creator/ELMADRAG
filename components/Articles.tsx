@@ -94,7 +94,7 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
   );
 }
 
-const bodyComponents: PortableTextComponents = {
+export const bodyComponents: PortableTextComponents = {
   types: {
     image: ({ value }) =>
       value?.asset ? (
