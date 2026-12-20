@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -7,7 +8,7 @@ import { SearchIcon } from "@/components/Icons";
 import { SectionTitle } from "@/components/ui";
 import { searchPosts } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "بحث المقالات | المدرج" };
+export const metadata: Metadata = pageMetadata({ title: "بحث المقالات | المدرج", path: "/search", noindex: true });
 
 type SearchParams = Promise<{ q?: string | string[] }>;
 
