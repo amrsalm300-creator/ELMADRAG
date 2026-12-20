@@ -36,6 +36,12 @@ export const postType = defineType({
       ],
     }),
     defineField({
+      name: "standingsUpdatedAt",
+      title: "تاريخ آخر تحديث للجدول عند المصدر",
+      description: "اليوم اللي المصدر نفسه بيقول إن الجدول متحدّث لحدّه. بيظهر على البطاقة، ولو قديم بيبان إنه قديم.",
+      type: "date",
+    }),
+    defineField({
       name: "standingsCompetition",
       title: "الدوري اللي بيخصه الجدول",
       description: "بيحدد بطاقة الترتيب اللي الجدول ده بيظهر فيها في الرئيسية. سيبها فاضية لو الجدول مش لبطاقة.",
