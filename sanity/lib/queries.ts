@@ -110,6 +110,29 @@ export const POST_QUERY = defineQuery(`
   }
 `);
 
+export const SITEMAP_QUERY = defineQuery(`{
+  "posts": *[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc) { "slug": slug.current, "_updatedAt": _updatedAt },
+  "categories": *[_type == "category" && defined(slug.current)] { "slug": slug.current },
+  "teams": array::unique(*[_type == "playerMatch"].team),
+  "players": array::unique(*[_type == "playerMatch"].playerId),
+  "matches": *[_type == "matchDay" && defined(providerEventId)].providerEventId
+}`);
+
+export const POSTS_PAGE_QUERY = defineQuery(`
+  *[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)
+    && (!defined($category) || category->slug.current == $category)]
+    | order(publishedAt desc) [$start...$end] { ${postCard} }
+`);
+
+export const POSTS_PAGE_COUNT_QUERY = defineQuery(`
+  count(*[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)
+    && (!defined($category) || category->slug.current == $category)])
+`);
+
+export const MATCH_RATING_COUNT_QUERY = defineQuery(`
+  count(*[_type == "playerMatch" && matchId == $matchId])
+`);
+
 export const POST_SLUGS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)] | order(publishedAt desc) [0...50] { "slug": slug.current }
 `);
