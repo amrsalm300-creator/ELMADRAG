@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { ContentPage } from "@/components/ContentPage";
 import { matchDayWindowDates, matchTimeFormatter } from "@/lib/match-day";
 import { getMatchDay } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "مواعيد مباريات الغد | المدرج", description: "قائمة بالمباريات المعلنة للغد ومواعيدها بتوقيت القاهرة." };
+export const metadata: Metadata = pageMetadata({ title: "مواعيد مباريات الغد | المدرج", description: "قائمة بالمباريات المعلنة للغد ومواعيدها بتوقيت القاهرة.", path: "/articles/tomorrow-matches" });
 
 async function TomorrowSchedule() {
   await connection();
