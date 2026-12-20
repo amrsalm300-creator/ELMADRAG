@@ -115,7 +115,7 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
         <div className="mt-2 space-y-1 rounded-lg border border-line/70 bg-surface/40 p-2" aria-label="معاينات مباريات اليوم المختار">
           {previews.map((match) => (
             <div key={`preview-${match._id}`} className="text-[11px] leading-5">
-              <Link href={`/matches/${encodeURIComponent(match.providerEventId)}`} className="font-bold text-lime hover:underline">
+              <Link href={`/matches/${encodeURIComponent(match.providerEventId)}/preview`} className="font-bold text-lime hover:underline">
                 {match.previewTitle || `${match.homeTeam} × ${match.awayTeam}`}
               </Link>
               <span className="text-ink-muted"> · {match.homeTeam} × {match.awayTeam}</span>
