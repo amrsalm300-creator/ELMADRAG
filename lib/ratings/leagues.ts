@@ -6,18 +6,25 @@ export type RatingsLeague = { slug: string; name: string; competitions: string[]
 
 export const RATINGS_LEAGUES: RatingsLeague[] = [
   { slug: "egypt", name: "الدوري المصري", competitions: ["الدوري المصري الممتاز", "الدوري المصري"] },
-  { slug: "saudi", name: "الدوري السعودي", competitions: ["الدوري السعودي"] },
-  { slug: "spain", name: "الدوري الإسباني", competitions: ["الدوري الإسباني"] },
+  { slug: "saudi", name: "الدوري السعودي", competitions: ["الدوري السعودي", "دوري روشن"] },
+  { slug: "spain", name: "الدوري الإسباني", competitions: ["الدوري الإسباني", "Spanish LALIGA 2"] },
   { slug: "england", name: "الدوري الإنجليزي", competitions: ["الدوري الإنجليزي الممتاز"] },
-  { slug: "france", name: "الدوري الفرنساوي", competitions: ["الدوري الفرنسي"] },
+  { slug: "france", name: "الدوري الفرنساوي", competitions: ["الدوري الفرنسي", "Coupe de France"] },
   { slug: "italy", name: "الدوري الإيطالي", competitions: ["الدوري الإيطالي"] },
+  { slug: "germany", name: "الدوري الألماني", competitions: ["الدوري الألماني", "German 2. Bundesliga"] },
+  { slug: "turkey", name: "الدوري التركي", competitions: ["الدوري التركي الممتاز"] },
+  { slug: "africa", name: "البطولات الأفريقية", competitions: ["دوري أبطال أفريقيا", "كأس الكونفدرالية الأفريقية"] },
+  { slug: "other", name: "مسابقات أخرى", competitions: [] },
 ];
+
+const knownCompetitions = new Set(RATINGS_LEAGUES.flatMap((league) => league.competitions));
 
 export function leagueFromSlug(slug?: string) {
   return RATINGS_LEAGUES.find((league) => league.slug === slug) ?? RATINGS_LEAGUES[0];
 }
 
 export function rowsForLeague(rows: PlayerMatchRow[], league: RatingsLeague) {
+  if (league.slug === "other") return rows.filter((row) => !knownCompetitions.has(row.competition ?? ""));
   return rows.filter((row) => league.competitions.includes(row.competition ?? ""));
 }
 
