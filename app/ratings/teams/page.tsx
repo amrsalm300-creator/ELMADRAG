@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { computeRecentForm } from "@/lib/team-form";
 import { getAllPlayerMatches, getRecentFormMatches } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug } from "@/lib/ratings/season";
 
-export const metadata: Metadata = { title: "كل الفرق · تقييمات الموسم | المدرج", description: "كل فريق له تقييمات لاعبين في الموسم، ولكل فريق صفحة بلاعبيه." };
+export const metadata: Metadata = pageMetadata({ title: "كل الفرق · تقييمات الموسم | المدرج", description: "كل فريق له تقييمات لاعبين في الموسم، ولكل فريق صفحة بلاعبيه.", path: "/ratings/teams" });
 
 type TeamEntry = { team: string; slug: string; players: number; matches: number; minutes: number };
 
