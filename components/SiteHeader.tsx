@@ -25,7 +25,7 @@ export function SiteHeader({ active = "/" }: { active?: string }) {
           className="flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-surface-raised/80 p-1.5"
         >
           {nav.map((item, i) => {
-            const current = item.href === active;
+            const current = item.href === active || (item.href === "/ratings" && active === "/statistics");
             return (
               <Link
                 key={item.label}
