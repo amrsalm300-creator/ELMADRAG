@@ -134,3 +134,15 @@ export const STANDINGS_CARDS_QUERY = defineQuery(`
       "leagueTable": leagueTable[] { position, team, played, won, drawn, lost, goalsFor, goalsAgainst, points }
     }
 `);
+
+export const PLAYER_MATCHES_BY_MATCH_QUERY = defineQuery(`
+  *[_type == "playerMatch" && matchId == $matchId] {
+    _id, season, matchId, matchDate, competition, team, opponent, player, playerId,
+    positionGroup, started, minutes, goals, assists, ownGoals, yellowCards, redCards,
+    result, rating, formulaVersion, stats
+  }
+`);
+
+export const RATED_MATCHES_QUERY = defineQuery(`
+  *[_type == "playerMatch" && season == $season] { matchId, matchDate, competition, team } | order(matchDate desc)
+`);
