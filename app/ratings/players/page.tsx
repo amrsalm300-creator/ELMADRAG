@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
+import { RatingsNav } from "@/components/RatingsNav";
 import { arabicTeamName } from "@/lib/match-day";
 import { getAllPlayerMatches } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
@@ -27,6 +28,7 @@ async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?:
   }).sort((a, b) => b.total - a.total);
 
   return <div className="space-y-4">
+    <RatingsNav active="/ratings/players" />
     <p>التقييم تراكمي: كل مباراة بتضيف تقييمها على إجمالي اللاعب من المباريات اللي قبلها. الموسم بيبدأ من صفر، والصيغة ثابتة من أول الموسم — <Link className="font-bold text-lime underline" href="/ratings/method">طريقة الحساب</Link>.</p>
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {SEASONS.map((item) => <Link key={item} href={`/ratings/players?season=${seasonSlug(item)}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item === season ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item}</Link>)}
