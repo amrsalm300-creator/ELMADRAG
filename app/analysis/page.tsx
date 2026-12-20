@@ -1,12 +1,40 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ContentPage } from "@/components/ContentPage";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { PostsPager, pageFromParam } from "@/components/PostsPager";
+import { SectionTitle } from "@/components/ui";
+import { getPostsCount, getPostsPage } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "التحليل | المدرج", description: "تحليلات ومقالات رياضية من المدرج." };
+export const metadata: Metadata = { title: "التحليل | المدرج", description: "تحليل المباريات: قراءة في أداء الفرق واللاعبين بعد كل مباراة." };
 
-export default function AnalysisPage() {
-  return <ContentPage title="التحليل" active="/analysis">
-    <p>المقالات التحليلية هتظهر هنا بعد تصنيفها. مش هنخلط الخبر بالتحليل.</p>
-    <Link className="font-bold text-lime hover:underline" href="/articles">تصفح كل المقالات</Link>
-  </ContentPage>;
+const PAGE_SIZE = 24;
+
+async function AnalysisList({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const { page: pageParam } = await searchParams;
+  await connection();
+  const total = await getPostsCount("matches");
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = pageFromParam(pageParam, pageCount);
+  const posts = await getPostsPage((page - 1) * PAGE_SIZE, page * PAGE_SIZE, "matches");
+  const format = new Intl.NumberFormat("ar-EG");
+  return <>
+    <SectionTitle>التحليل</SectionTitle>
+    <p className="text-sm text-ink-muted">تحليل المباريات: قراءة في أداء الفريقين واللاعبين بعد صافرة النهاية، بمصدر لكل رقم.</p>
+    <p className="text-xs text-ink-muted">{format.format(total)} تحليل منشور · صفحة {format.format(page)} من {format.format(pageCount)}</p>
+    <PostsPager posts={posts} page={page} pageCount={pageCount} basePath="/analysis" empty="لسه مفيش تحليلات منشورة." />
+  </>;
+}
+
+export default function AnalysisPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  return <>
+    <SiteHeader active="/analysis" />
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 pb-10">
+      <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل التحليلات...</p>}>
+        <AnalysisList searchParams={searchParams} />
+      </Suspense>
+    </main>
+    <SiteFooter />
+  </>;
 }
