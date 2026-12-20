@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/seo";
 import { HeroSlider } from "@/components/HeroSlider";
 import { HomeEditorial } from "@/components/HomeSections";
 import { StandingsGrid } from "@/components/StandingsGrid";
@@ -84,6 +86,12 @@ const loadingPanel = (label: string) => (
     {label}
   </div>
 );
+
+export const metadata: Metadata = pageMetadata({
+  title: "المدرج | من قلب المدرج",
+  description: "أخبار الكورة ونتايج الماتشات والتحليلات، من مكان المشجع.",
+  path: "/",
+});
 
 export default function Home() {
   return (
