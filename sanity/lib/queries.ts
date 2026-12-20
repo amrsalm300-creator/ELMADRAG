@@ -130,7 +130,7 @@ export const STANDINGS_CARDS_QUERY = defineQuery(`
   *[_type == "post" && defined(leagueTable) && defined(standingsCompetition) && publishedAt <= now()]
     | order(publishedAt desc) {
       standingsCompetition, title, "slug": slug.current, publishedAt,
-      standingsSource, standingsSourceUrl,
+      standingsSource, standingsSourceUrl, standingsUpdatedAt,
       "leagueTable": leagueTable[] { position, team, played, won, drawn, lost, goalsFor, goalsAgainst, points }
     }
 `);
