@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -9,7 +10,10 @@ import { leagueFromSlug, rowsForLeague, teamsInLeague } from "@/lib/ratings/leag
 import { CURRENT_SEASON, seasonSlug } from "@/lib/ratings/season";
 import { getAllPlayerMatches } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "دوري · التقييمات | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return pageMetadata({ title: "دوري · التقييمات | المدرج", path: `/ratings/leagues/${slug}` });
+}
 
 async function LeagueTeams({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
