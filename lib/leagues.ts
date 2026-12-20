@@ -20,6 +20,9 @@ export const leagueDefs: LeagueDef[] = [
   { slug: "italy", label: "الدوري الإيطالي", competitions: ["الدوري الإيطالي"], keywords: ["الدوري الإيطالي", "الكالتشيو"] },
   { slug: "germany", label: "الدوري الألماني", competitions: ["الدوري الألماني"], keywords: ["الدوري الألماني", "البوندسليغا"] },
   { slug: "france", label: "الدوري الفرنسي", competitions: ["الدوري الفرنسي"], keywords: ["الدوري الفرنسي", "ليغ 1"] },
+  { slug: "turkey", label: "الدوري التركي", competitions: ["الدوري التركي الممتاز"], keywords: ["الدوري التركي", "السوبر ليغ"] },
+  { slug: "usa", label: "الدوري الأمريكي", competitions: ["الدوري الأمريكي"], keywords: ["الدوري الأمريكي", "MLS"] },
+  { slug: "africa", label: "البطولات الأفريقية", competitions: ["دوري أبطال أفريقيا", "كأس الكونفدرالية الأفريقية"], keywords: ["أبطال أفريقيا", "الكونفدرالية", "أفريقيا"] },
 ];
 
 const bySlug = new Map(leagueDefs.map((league) => [league.slug, league]));
@@ -62,7 +65,8 @@ export function postsByLeague(posts: PostCard[], matches: MatchDayItem[]) {
   const teamCompetitions = teamLeagueMap(matches);
   const grouped = new Map<string, PostCard[]>(leagueDefs.map((league) => [league.slug, []]));
   for (const post of posts) {
-    const slug = leagueSlugForPost(post, teamCompetitions);
+    // الحقل الصريح الأول، ومطابقة العنوان كاحتياطي للمقالات القديمة اللي اتكتبت قبل الحقل.
+    const slug = post.league && grouped.has(post.league) ? post.league : leagueSlugForPost(post, teamCompetitions);
     if (slug) grouped.get(slug)?.push(post);
   }
   return grouped;
