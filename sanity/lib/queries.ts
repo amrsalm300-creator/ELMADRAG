@@ -110,6 +110,10 @@ export const POST_QUERY = defineQuery(`
   }
 `);
 
+export const MATCH_DAYS_IN_MONTH_QUERY = defineQuery(`
+  *[_type == "matchDay" && matchDate >= $start && matchDate <= $end] { "date": matchDate, status }
+`);
+
 export const SITEMAP_QUERY = defineQuery(`{
   "posts": *[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc) { "slug": slug.current, "_updatedAt": _updatedAt },
   "categories": *[_type == "category" && defined(slug.current)] { "slug": slug.current },
