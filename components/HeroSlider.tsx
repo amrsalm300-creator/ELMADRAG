@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BoltIcon, ChevronLeft, ChevronRight } from "./Icons";
 import type { PostCard } from "@/sanity/lib/types";
 import { BidiSafeTitle } from "./BidiSafeTitle";
@@ -14,8 +14,24 @@ const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long"
  * الهيرو بيعرض صورة الغلاف لوحدها من غير أي نص فوقها،
  * لأن الغلاف نفسه فيه العنوان والنتيجة. رابط المقال بيتحط تحت الغلاف.
  */
+const AUTOPLAY_MS = 7000;
+
 export function HeroSlider({ posts }: { posts: PostCard[] }) {
   const [index, setIndex] = useState(0);
+  // البانر بيلف لوحده، بيقف لما الماوس ييجي عليه أو لما الزائر يختار مقال،
+  // وبيحترم إعداد تقليل الحركة في نظام الزائر.
+  const [paused, setPaused] = useState(false);
+  const [stopped, setStopped] = useState(false);
+
+  useEffect(() => {
+    if (stopped || paused || posts.length < 2) return;
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % posts.length);
+    }, AUTOPLAY_MS);
+    return () => window.clearInterval(timer);
+  }, [paused, stopped, posts.length]);
 
   if (posts.length === 0) {
     return (
@@ -38,14 +54,29 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
   }
 
   const post = posts[index];
-  const go = (step: number) => setIndex((current) => (current + step + posts.length) % posts.length);
+  const go = (step: number) => {
+    setStopped(true);
+    setIndex((current) => (current + step + posts.length) % posts.length);
+  };
+  const select = (itemIndex: number) => {
+    setStopped(true);
+    setIndex(itemIndex);
+  };
   const imageUrl = post.mainImage?.asset
     ? urlFor(post.mainImage).width(1200).height(630).url()
     : undefined;
   const articleHref = `/articles/${post.slug}`;
 
   return (
-    <section aria-roledescription="carousel" aria-label="أحدث المقالات" className="space-y-3">
+    <section
+      aria-roledescription="carousel"
+      aria-label="أحدث المقالات"
+      className="space-y-3"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
       <div className="relative aspect-[1200/630] overflow-hidden rounded-xl border border-line bg-surface-sunken">
         {imageUrl ? (
           <Image
@@ -101,7 +132,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
                 type="button"
                 aria-label={`المقال ${itemIndex + 1}: ${item.title}`}
                 aria-pressed={itemIndex === index}
-                onClick={() => setIndex(itemIndex)}
+                onClick={() => select(itemIndex)}
                 className={`h-2.5 rounded-full transition-all ${itemIndex === index ? "w-7 bg-lime" : "w-2.5 bg-ink/40 hover:bg-ink/70"}`}
               />
             ))}
