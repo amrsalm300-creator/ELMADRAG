@@ -213,7 +213,7 @@ export function ArticleView({ post }: { post: Post }) {
       </p>
       <Cover post={post} sizes="(min-width: 768px) 768px, 100vw" className="mt-6 aspect-video w-full rounded-xl" />
       {post.excerpt && <p className="mt-6 text-xl font-semibold leading-relaxed">{post.excerpt}</p>}
-      <div className="text-lg leading-loose">
+      <div className="text-lg leading-loose [overflow-wrap:anywhere]">
         {post.body && <PortableText value={post.body} components={bodyComponents} />}
       </div>
     </article>
