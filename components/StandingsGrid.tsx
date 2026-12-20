@@ -22,9 +22,11 @@ function StandingsCard({ card }: { card: StandingsCardData }) {
       <span className="font-display text-base text-lime">{card.name}</span>
       <span className="text-[10px] text-ink-muted">{hasRows ? `${number.format(card.rows.length)} فريق` : "لا يوجد جدول"}</span>
     </summary>
-    <p className="mt-1 text-[10px] text-ink-muted">
+    <p className="mt-1 text-[11px] font-bold text-ink">
       {card.updatedAt ? `آخر تحديث ${dates.format(new Date(`${card.updatedAt}T12:00:00.000Z`))}` : "بدون تاريخ تحديث"}
-      {card.source ? <> · المصدر: {card.sourceUrl ? <a href={card.sourceUrl} target="_blank" rel="noreferrer" className="text-lime underline">{card.source}</a> : card.source}</> : null}
+    </p>
+    <p className="text-[10px] text-ink-muted">
+      {card.source ? <>المصدر: {card.sourceUrl ? <a href={card.sourceUrl} target="_blank" rel="noreferrer" className="text-lime underline">{card.source}</a> : card.source}</> : "بدون مصدر مسجل"}
     </p>
     {hasRows ? <div className="mt-2 overflow-x-auto">
       <table className="w-full min-w-[420px] text-[11px]">
