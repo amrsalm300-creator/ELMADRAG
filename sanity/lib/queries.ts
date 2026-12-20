@@ -8,7 +8,8 @@ const postCard = /* groq */ `
   publishedAt,
   author,
   mainImage,
-  "category": category->{ title, "slug": slug.current }
+  "category": category->{ title, "slug": slug.current },
+  league
 `;
 
 export const CATEGORIES_QUERY = defineQuery(`
