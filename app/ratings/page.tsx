@@ -29,6 +29,10 @@ async function RecentFormIndex() {
       </table>
     </div> : <p className="rounded-xl border border-dashed border-line p-5">لا توجد نتائج مكتملة في هذه الفترة حتى الآن.</p>}
     <p className="text-xs">التقييم لا يستخدم ترتيب الدوري أو نتائج البيت والخارج أو بيانات موسم كامل. صفحات تقييم الموسم واللاعبين ستُملأ فقط بعد اعتماد مصدر بيانات مناسب.</p>
+    <div className="flex flex-wrap gap-4 text-sm font-bold">
+      <Link href="/ratings/teams" className="text-lime hover:underline">صفحات الفرق ذات النتائج الحديثة</Link>
+      <Link href="/statistics" className="text-lime hover:underline">إحصاءات اللاعبين</Link>
+    </div>
   </div>;
 }
 
