@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { arabicPlayerName } from "@/lib/player-names";
 import { getAllPlayerMatches } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
-export const metadata: Metadata = { title: "اللاعبون بالفريق | المدرج", description: "كل لاعب له تقييمات هذا الموسم، مرتبًا تحت فريقه، مع رابط لصفحته." };
+export const metadata: Metadata = pageMetadata({ title: "اللاعبون بالفريق | المدرج", description: "كل لاعب له تقييمات هذا الموسم، مرتبًا تحت فريقه، مع رابط لصفحته.", path: "/ratings/players/directory" });
 
 async function Directory() {
   await connection();
