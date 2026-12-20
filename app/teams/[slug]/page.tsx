@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { arabicSlug, decodeRouteSlug } from "@/lib/match-day";
 import { computeRecentForm } from "@/lib/team-form";
-import { getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
+import { getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
+import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
 export const metadata: Metadata = { title: "تقييم الفريق | المدرج" };
 
@@ -15,11 +16,22 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: routeSlug } = await params;
   const slug = decodeRouteSlug(routeSlug);
   await connection();
-  const [recent, seasonRecords] = await Promise.all([getRecentFormMatches(), getSeasonPlayerRatings()]);
+  const [recent, seasonRecords, matchRows] = await Promise.all([getRecentFormMatches(), getSeasonPlayerRatings(), getAllPlayerMatches(CURRENT_SEASON)]);
   const rating = computeRecentForm(recent.matches).find((item) => item.slug === slug);
   const seasonPlayers = seasonRecords.filter((record) => arabicSlug(record.club) === slug).sort((a, b) => b.score - a.score);
   const team = rating?.team ?? seasonPlayers[0]?.club ?? "";
   const format = new Intl.NumberFormat("ar-EG");
+  const teamPlayerRows = new Map<string, { player: string; playerId: string; rows: typeof matchRows }>();
+  for (const row of matchRows) {
+    if (arabicSlug(row.team ?? "") !== slug) continue;
+    const entry = teamPlayerRows.get(row.playerId) ?? { player: row.player, playerId: row.playerId, rows: [] };
+    entry.rows.push(row);
+    teamPlayerRows.set(row.playerId, entry);
+  }
+  const teamPlayers = [...teamPlayerRows.values()].map((entry) => {
+    const running = withRunningTotals(entry.rows);
+    return { player: entry.player, playerId: entry.playerId, matches: running.length, total: running.at(-1)?.cumulative ?? 0, minutes: entry.rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0) };
+  }).sort((a, b) => b.total - a.total);
   const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
   const dateRange = `${dates.format(new Date(`${recent.start}T12:00:00.000Z`))} – ${dates.format(new Date(`${recent.end}T12:00:00.000Z`))}`;
 
@@ -45,6 +57,23 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
       </li>)}</ul>
     </section> : <p className="rounded-xl border border-dashed border-line p-5">لا توجد نتيجة نهائية لهذا الفريق في نافذة المباريات المتاحة.</p>}
     <section className="space-y-3">
+      <h3 className="font-display text-xl text-ink">تقييمات اللاعبين التراكمية · {CURRENT_SEASON}</h3>
+      {teamPlayers.length ? <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="w-full min-w-[520px] text-sm">
+          <thead><tr className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
+            <th scope="col" className="px-3 py-2 text-start">اللاعب</th>
+            <th scope="col" className="px-3 py-2 text-end">مباريات</th>
+            <th scope="col" className="px-3 py-2 text-end">دقائق</th>
+            <th scope="col" className="px-3 py-2 text-end">الإجمالي التراكمي</th>
+          </tr></thead>
+          <tbody>{teamPlayers.map((player) => <tr key={player.playerId} className="border-b border-line/60 last:border-0">
+            <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(player.playerId)}?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">{player.player}</Link></td>
+            <td className="px-3 py-2 text-end tabular-nums">{format.format(player.matches)}</td>
+            <td className="px-3 py-2 text-end tabular-nums">{format.format(player.minutes)}</td>
+            <td className="px-3 py-2 text-end font-bold tabular-nums text-lime">{format.format(player.total)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <p>مفيش تقييمات تراكمية مسجلة للاعبي الفريق في {CURRENT_SEASON} لحد دلوقتي.</p>}
       <h3 className="font-display text-xl text-ink">تقييم لاعبي الموسم</h3>
       {seasonPlayers.length ? <div className="space-y-2">{seasonPlayers.map((player) => <article key={player._id} className="rounded-lg border border-line bg-surface-raised p-3"><Link className="font-bold text-lime hover:underline" href={`/players/${encodeURIComponent(player.slug)}`}>{player.player}</Link><p className="mt-1 text-xs">{player.season} · التقييم {format.format(player.score)} · {player.sourceName}</p></article>)}</div> : <p>تحليلات الموسم للاعبين لم تُنشر بعد من مصدر بيانات معتمد.</p>}
     </section>
