@@ -2,12 +2,15 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
 import { HeroSlider } from "@/components/HeroSlider";
-import { HomeEditorial, Standings } from "@/components/HomeSections";
+import { HomeEditorial } from "@/components/HomeSections";
+import { StandingsGrid } from "@/components/StandingsGrid";
+import type { StandingsCardData } from "@/components/StandingsGrid";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { Newsletter } from "@/components/Newsletter";
 import { SiteFooter } from "@/components/SiteFooter";
-import { getCategories, getCategoryWithPosts, getLatestEgyptStandings, getLatestPosts, getMatchDay } from "@/sanity/lib/fetch";
+import { getCategories, getCategoryWithPosts, getLatestEgyptStandings, getLatestPosts, getMatchDay, getStandingsCards } from "@/sanity/lib/fetch";
 import { matchDayWindowDates } from "@/lib/match-day";
+import { PRIMARY_STANDINGS_KEYS, STANDINGS_COMPETITIONS } from "@/lib/standings";
 
 async function HeroAndMatches() {
   await connection();
@@ -27,8 +30,32 @@ async function HeroAndMatches() {
 }
 
 async function PublishedStandings() {
-  const standings = await getLatestEgyptStandings();
-  return <Standings data={standings} />;
+  await connection();
+  const [cards, egyptFallback] = await Promise.all([getStandingsCards(), getLatestEgyptStandings()]);
+  const latest = new Map<string, (typeof cards)[number]>();
+  for (const card of cards) {
+    const key = card.standingsCompetition;
+    if (key && !latest.has(key)) latest.set(key, card);
+  }
+  const items: StandingsCardData[] = STANDINGS_COMPETITIONS.map((competition) => {
+    const source = latest.get(competition.key);
+    const rows = source?.leagueTable?.filter((row) => row.team) ?? [];
+    if (competition.key === "egypt" && rows.length === 0 && egyptFallback) {
+      return { key: competition.key, name: competition.name, rows: egyptFallback.rows, source: egyptFallback.sourceName, sourceUrl: egyptFallback.sourceUrl, updatedAt: egyptFallback.publishedAt.slice(0, 10), articleSlug: egyptFallback.slug };
+    }
+    return {
+      key: competition.key,
+      name: competition.name,
+      rows,
+      source: source?.standingsSource ?? undefined,
+      sourceUrl: source?.standingsSourceUrl ?? undefined,
+      updatedAt: source?.publishedAt ? source.publishedAt.slice(0, 10) : undefined,
+      articleSlug: source?.slug,
+    };
+  });
+  const primary = items.filter((item) => PRIMARY_STANDINGS_KEYS.includes(item.key));
+  const secondary = items.filter((item) => !PRIMARY_STANDINGS_KEYS.includes(item.key));
+  return <StandingsGrid primary={primary} secondary={secondary} />;
 }
 
 async function PublishedEditorial() {
