@@ -30,7 +30,8 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   }
   const teamPlayers = [...teamPlayerRows.values()].map((entry) => {
     const running = withRunningTotals(entry.rows);
-    return { player: entry.player, playerId: entry.playerId, matches: running.length, total: running.at(-1)?.cumulative ?? 0, minutes: entry.rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0) };
+    const last = running.at(-1);
+    return { player: entry.player, playerId: entry.playerId, matches: running.length, total: last?.cumulative ?? 0, minutes: entry.rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0), lastRating: last?.rating, lastOpponent: last?.opponent, lastDate: last?.matchDate };
   }).sort((a, b) => b.total - a.total);
   const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
   const dateRange = `${dates.format(new Date(`${recent.start}T12:00:00.000Z`))} – ${dates.format(new Date(`${recent.end}T12:00:00.000Z`))}`;
@@ -64,12 +65,14 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
             <th scope="col" className="px-3 py-2 text-start">اللاعب</th>
             <th scope="col" className="px-3 py-2 text-end">مباريات</th>
             <th scope="col" className="px-3 py-2 text-end">دقائق</th>
+            <th scope="col" className="px-3 py-2 text-end">آخر مباراة</th>
             <th scope="col" className="px-3 py-2 text-end">الإجمالي التراكمي</th>
           </tr></thead>
           <tbody>{teamPlayers.map((player) => <tr key={player.playerId} className="border-b border-line/60 last:border-0">
             <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(player.playerId)}?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">{player.player}</Link></td>
             <td className="px-3 py-2 text-end tabular-nums">{format.format(player.matches)}</td>
             <td className="px-3 py-2 text-end tabular-nums">{format.format(player.minutes)}</td>
+            <td className="px-3 py-2 text-end tabular-nums">{player.lastRating === undefined ? "—" : format.format(player.lastRating)}</td>
             <td className="px-3 py-2 text-end font-bold tabular-nums text-lime">{format.format(player.total)}</td>
           </tr>)}</tbody>
         </table>
