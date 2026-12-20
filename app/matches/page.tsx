@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
+import { DayStripScroller } from "@/components/DayStripScroller";
 import { SiteFooter } from "@/components/SiteFooter";
 import { arabicTeamName, dateInCairo, matchTimeFormatter } from "@/lib/match-day";
 import { groupByLeague } from "@/lib/match-leagues";
@@ -57,7 +58,7 @@ async function MatchesByDay({ searchParams }: { searchParams: Promise<{ date?: s
         <p className="font-display text-lg text-lime">{monthFmt.format(selectedDate)}</p>
         <Link href={dayHref(nextMonth)} className="rounded-lg border border-line px-2 py-1 text-xs font-bold text-lime hover:bg-surface" aria-label="الشهر التالي">الشهر التالي ←</Link>
       </div>
-      <div className="flex gap-1 overflow-x-auto pb-1">
+      <DayStripScroller>
         {Array.from({ length: days }, (_, index) => {
           const day = String(index + 1).padStart(2, "0");
           const iso = `${selected.slice(0, 7)}-${day}`;
@@ -76,7 +77,7 @@ async function MatchesByDay({ searchParams }: { searchParams: Promise<{ date?: s
             {isToday && <span className={`text-[9px] ${isSelected ? "text-on-lime" : "text-lime"}`}>اليوم</span>}
           </Link>;
         })}
-      </div>
+      </DayStripScroller>
       <p className="text-xs text-ink-muted">{fullDayFmt.format(selectedDate)} · التوقيت بتوقيت القاهرة · {arabic.format(matches.length)} مباراة مسجلة</p>
     </section>
 
