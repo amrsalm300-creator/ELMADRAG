@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
-import { arabicSlug, decodeRouteSlug } from "@/lib/match-day";
+import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { computeRecentForm } from "@/lib/team-form";
 import { getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
@@ -19,7 +19,8 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   const [recent, seasonRecords, matchRows] = await Promise.all([getRecentFormMatches(), getSeasonPlayerRatings(), getAllPlayerMatches(CURRENT_SEASON)]);
   const rating = computeRecentForm(recent.matches).find((item) => item.slug === slug);
   const seasonPlayers = seasonRecords.filter((record) => arabicSlug(record.club) === slug).sort((a, b) => b.score - a.score);
-  const team = rating?.team ?? seasonPlayers[0]?.club ?? "";
+  const teamFromRatings = matchRows.find((row) => arabicSlug(row.team ?? "") === slug)?.team;
+  const team = rating?.team ?? seasonPlayers[0]?.club ?? (teamFromRatings ? arabicTeamName(teamFromRatings) : "");
   const format = new Intl.NumberFormat("ar-EG");
   const teamPlayerRows = new Map<string, { player: string; playerId: string; rows: typeof matchRows }>();
   for (const row of matchRows) {
