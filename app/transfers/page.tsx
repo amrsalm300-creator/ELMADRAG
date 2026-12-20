@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -7,7 +8,7 @@ import { PostsPager, pageFromParam } from "@/components/PostsPager";
 import { SectionTitle } from "@/components/ui";
 import { getPostsCount, getPostsPage } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "الانتقالات | المدرج", description: "أخبار انتقالات اللاعبين: مفاوضات الأندية والصفقات المرتقبة، بمصدر لكل خبر." };
+export const metadata: Metadata = pageMetadata({ title: "الانتقالات | المدرج", description: "أخبار انتقالات اللاعبين: مفاوضات الأندية والصفقات المرتقبة، بمصدر لكل خبر.", path: "/transfers" });
 
 const PAGE_SIZE = 24;
 
