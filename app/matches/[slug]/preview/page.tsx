@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -41,14 +42,14 @@ function Missing({ slug }: { slug: string }) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const match = await getMatchByProviderId(slug);
-  if (!match?.previewPublished) return { title: "معاينة المباراة | المدرج" };
-  return {
+  if (!match?.previewPublished) return { title: "معاينة المباراة | المدرج", robots: { index: false, follow: true } };
+  return pageMetadata({
     title: `${match.previewTitle ?? `${match.homeTeam} × ${match.awayTeam}`} | المدرج`,
     description: `${match.homeTeam} × ${match.awayTeam} · ${match.competition} · ${fullDate.format(new Date(match.kickoffAt))}`,
-    openGraph: match.previewImage?.asset
-      ? { images: [urlFor(match.previewImage).width(1200).height(630).url()] }
-      : undefined,
-  };
+    path: `/matches/${encodeURIComponent(slug)}/preview`,
+    type: "article",
+    image: match.previewImage?.asset ? urlFor(match.previewImage).width(1200).height(630).url() : undefined,
+  });
 }
 
 async function PreviewArticle({ params }: { params: Promise<{ slug: string }> }) {
