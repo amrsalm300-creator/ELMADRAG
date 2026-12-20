@@ -23,6 +23,17 @@ export type PlayerMatchRow = {
   redCards?: number;
   result?: "W" | "D" | "L";
   rating: number;
+  stats?: {
+    tacklesWon?: number;
+    tacklesAttempted?: number;
+    duelsWon?: number;
+    duelsAttempted?: number;
+    aerialWon?: number;
+    aerialAttempted?: number;
+    accuratePasses?: number;
+    passesAttempted?: number;
+    keyPasses?: number;
+  };
   formulaVersion?: string;
   sourceName?: string;
   sourceUrl?: string;
@@ -74,10 +85,27 @@ const csvCell = (value: unknown) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-const CSV_COLUMNS = ["date", "competition", "opponent", "minutes", "goals", "assists", "yellow_cards", "red_cards", "own_goals", "match_rating", "cumulative_total"] as const;
+const CSV_COLUMNS = [
+  "date", "competition", "opponent", "minutes", "goals", "assists", "yellow_cards", "red_cards", "own_goals",
+  "goal_contributions", "tackles_won", "tackles_attempted", "duels_won", "duels_attempted",
+  "aerial_duels_won", "aerial_duels_attempted", "accurate_passes", "passes_attempted", "key_passes",
+  "match_rating", "cumulative_total",
+] as const;
+
+const COLUMNS_VERSION = "2";
+const stat = (value?: number) => (value === undefined || value === null ? "" : value);
 
 function csvRows(rows: PlayerMatchWithRunning[]) {
-  return rows.map((row) => [row.matchDate, row.competition ?? "", row.opponent ?? "", row.minutes ?? "", row.goals ?? 0, row.assists ?? 0, row.yellowCards ?? 0, row.redCards ?? 0, row.ownGoals ?? 0, row.rating, row.cumulative].map(csvCell).join(","));
+  return rows.map((row) => [
+    row.matchDate, row.competition ?? "", row.opponent ?? "", row.minutes ?? "", row.goals ?? 0, row.assists ?? 0,
+    row.yellowCards ?? 0, row.redCards ?? 0, row.ownGoals ?? 0,
+    (row.goals ?? 0) + (row.assists ?? 0),
+    stat(row.stats?.tacklesWon), stat(row.stats?.tacklesAttempted),
+    stat(row.stats?.duelsWon), stat(row.stats?.duelsAttempted),
+    stat(row.stats?.aerialWon), stat(row.stats?.aerialAttempted),
+    stat(row.stats?.accuratePasses), stat(row.stats?.passesAttempted), stat(row.stats?.keyPasses),
+    row.rating, row.cumulative,
+  ].map(csvCell).join(","));
 }
 
 /** ملف لاعب واحد: سطر لكل مباراة + هيدر فيه اللاعب والموسم وإصدار الصيغة. */
@@ -87,6 +115,8 @@ export function playerCsv({ player, team, season, formulaVersion, rows }: { play
     `# team,${csvCell(team ?? "")}`,
     `# season,${csvCell(season)}`,
     `# formula_version,${csvCell(formulaVersion ?? "")}`,
+    `# columns_version,${COLUMNS_VERSION}`,
+    `# empty_cells,stat not published by ESPN for that match`,
     `# source,ESPN`,
     `# generated_at,${new Date().toISOString()}`,
   ];
@@ -98,6 +128,8 @@ export function bulkCsv({ season, groups }: { season: string; groups: { player: 
   const header = [
     `# season,${csvCell(season)}`,
     `# players,${groups.length}`,
+    `# columns_version,${COLUMNS_VERSION}`,
+    `# empty_cells,stat not published by ESPN for that match`,
     `# source,ESPN`,
     `# generated_at,${new Date().toISOString()}`,
   ];
