@@ -123,7 +123,7 @@ async function PreviewArticle({ params }: { params: Promise<{ slug: string }> })
       </div>
     </section>
 
-    <div className="text-lg leading-loose">
+    <div className="text-lg leading-loose [overflow-wrap:anywhere]">
       {match.previewBody && match.previewBody.length > 0 ? (
         <PortableText value={match.previewBody} components={bodyComponents} />
       ) : (
