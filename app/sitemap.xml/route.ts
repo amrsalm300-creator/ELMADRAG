@@ -1,7 +1,9 @@
 import { arabicSlug } from "@/lib/match-day";
 import { getSitemapData } from "@/sanity/lib/fetch";
 
-const BASE = "https://elmadrag.vercel.app";
+import { SITE_URL } from "@/lib/site";
+
+const BASE = SITE_URL;
 
 function url(path: string, lastmod?: string, priority = "0.6", changefreq = "daily") {
   const entry = [`<loc>${BASE}${path}</loc>`, `<changefreq>${changefreq}</changefreq>`, `<priority>${priority}</priority>`];
