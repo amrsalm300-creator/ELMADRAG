@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/ContentPage";
 
-export const metadata: Metadata = { title: "التواصل | المدرج", description: "قنوات التواصل الرسمية لموقع المدرج." };
+export const metadata: Metadata = pageMetadata({ title: "التواصل | المدرج", description: "قنوات التواصل الرسمية لموقع المدرج.", path: "/contact" });
 
 export default function ContactPage() {
   return (
