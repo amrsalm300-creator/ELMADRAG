@@ -19,6 +19,8 @@ import {
   POST_SLUGS_QUERY,
   SEARCH_POSTS_QUERY,
   STANDINGS_CARDS_QUERY,
+  PLAYER_MATCHES_BY_MATCH_QUERY,
+  RATED_MATCHES_QUERY,
 } from "./queries";
 import type {
   Category,
@@ -192,3 +194,11 @@ export const getStandingsCards = async (): Promise<StandingsCardSource[]> => {
   const rows = await sanityFetchLatest<StandingsCardSource[]>(STANDINGS_CARDS_QUERY, {}, []);
   return rows ?? [];
 };
+
+export const getPlayerMatchesByMatch = (matchId: string) =>
+  sanityFetch<import("@/lib/ratings/season").PlayerMatchRow[]>(PLAYER_MATCHES_BY_MATCH_QUERY, { matchId }, []);
+
+export type RatedMatchRow = { matchId: string; matchDate: string; competition?: string; team?: string };
+
+export const getRatedMatches = (season: string) =>
+  sanityFetch<RatedMatchRow[]>(RATED_MATCHES_QUERY, { season }, []);
