@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/ContentPage";
 
-export const metadata: Metadata = { title: "شروط الاستخدام | المدرج", description: "ملاحظات استخدام محتوى ومواعيد موقع المدرج." };
+export const metadata: Metadata = pageMetadata({ title: "شروط الاستخدام | المدرج", description: "ملاحظات استخدام محتوى ومواعيد موقع المدرج.", path: "/terms" });
 
 export default function TermsPage() {
   return (
