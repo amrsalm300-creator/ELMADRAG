@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/ContentPage";
 
-export const metadata: Metadata = { title: "سياسة الخصوصية | المدرج", description: "معلومات عن البيانات في النسخة الحالية من موقع المدرج." };
+export const metadata: Metadata = pageMetadata({ title: "سياسة الخصوصية | المدرج", description: "معلومات عن البيانات في النسخة الحالية من موقع المدرج.", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (
