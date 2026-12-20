@@ -5,7 +5,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
 import { ArticleGrid } from "@/components/Articles";
-import { getLatestPosts, getRecentFormMatches } from "@/sanity/lib/fetch";
+import { getLatestPosts, getPublishedPreviews, getRecentFormMatches } from "@/sanity/lib/fetch";
+import { arabicTeamName, matchTimeFormatter } from "@/lib/match-day";
 import { getLeague, leagueDefs, postsByLeague } from "@/lib/leagues";
 
 export const metadata: Metadata = { title: "الدوريات | المدرج" };
@@ -15,14 +16,24 @@ async function LeagueContents({ params }: { params: Promise<{ slug: string }> })
   const league = getLeague(slug);
   if (!league) notFound();
   await connection();
-  const [posts, recent] = await Promise.all([getLatestPosts(100), getRecentFormMatches()]);
+  const [posts, recent, previews] = await Promise.all([getLatestPosts(100), getRecentFormMatches(), getPublishedPreviews(30)]);
   const items = postsByLeague(posts, recent.matches).get(league.slug) ?? [];
+  const leaguePreviews = previews.filter((match) => league.competitions.includes(match.competition)).slice(0, 6);
 
   return <div className="space-y-5">
     <h2 className="font-display text-2xl text-lime">{league.label}</h2>
     <nav aria-label="الدوريات" className="flex flex-wrap gap-2 text-sm">
       {leagueDefs.map((item) => <Link key={item.slug} href={`/leagues/${item.slug}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item.slug === league.slug ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item.label}</Link>)}
     </nav>
+    {leaguePreviews.length > 0 && <section className="space-y-2" aria-label={`معاينات ${league.label}`}>
+      <h3 className="font-display text-xl text-lime">معاينات المباريات</h3>
+      <ul className="rounded-xl border border-line bg-surface-raised">
+        {leaguePreviews.map((match) => <li key={match._id} className="border-b border-line/60 px-3 py-2 last:border-0">
+          <Link href={`/matches/${encodeURIComponent(match.providerEventId)}/preview`} className="text-sm font-bold text-lime hover:underline">{match.previewTitle}</Link>
+          <span className="text-xs text-ink-muted"> · {arabicTeamName(match.homeTeam)} × {arabicTeamName(match.awayTeam)} · {matchTimeFormatter.format(new Date(match.kickoffAt))} بتوقيت القاهرة</span>
+        </li>)}
+      </ul>
+    </section>}
     <ArticleGrid posts={items} empty="لسه مفيش مقالات منشورة لهذا الدوري." />
   </div>;
 }
