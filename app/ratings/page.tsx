@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
-import { getAllPlayerMatches, getRecentFormMatches } from "@/sanity/lib/fetch";
+import { arabicTeamName } from "@/lib/match-day";
+import { getAllPlayerMatches, getRatedMatches, getRecentFormMatches } from "@/sanity/lib/fetch";
 import { RATINGS_LEAGUES, rowsForLeague, teamsInLeague } from "@/lib/ratings/leagues";
 import { CURRENT_SEASON, seasonSlug } from "@/lib/ratings/season";
 import { RatingsNav } from "@/components/RatingsNav";
@@ -32,6 +33,34 @@ async function LeagueCards() {
     </ul>
     <p className="text-sm"><Link href={`/ratings/players?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">قائمة اللاعبين الكاملة بكل الدوريات ←</Link></p>
   </div>;
+}
+
+async function MatchReports() {
+  await connection();
+  const rows = await getRatedMatches(CURRENT_SEASON);
+  const format = new Intl.NumberFormat("ar-EG");
+  const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+  const grouped = new Map<string, { matchDate: string; competition?: string; teams: Set<string>; players: number }>();
+  for (const row of rows) {
+    const entry = grouped.get(row.matchId) ?? { matchDate: row.matchDate, competition: row.competition, teams: new Set<string>(), players: 0 };
+    if (row.team) entry.teams.add(row.team);
+    entry.players += 1;
+    grouped.set(row.matchId, entry);
+  }
+  const reports = [...grouped.entries()]
+    .filter(([, entry]) => entry.teams.size >= 2 && entry.players >= 22)
+    .sort((a, b) => b[1].matchDate.localeCompare(a[1].matchDate))
+    .slice(0, 12);
+
+  if (!reports.length) return <p className="rounded-xl border border-dashed border-line p-5">لسه مفيش مباريات مكتملة التقييم على الفريقين.</p>;
+  return <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+    {reports.map(([matchId, entry]) => <li key={matchId} className="rounded-xl border border-line bg-surface-raised p-3">
+      <Link href={`/ratings/matches/${encodeURIComponent(matchId)}`} className="font-bold text-lime hover:underline">
+        {[...entry.teams].map((team) => arabicTeamName(team)).join(" × ")}
+      </Link>
+      <p className="mt-1 text-xs text-ink-muted">{entry.competition ? arabicTeamName(entry.competition) : ""} · {dates.format(new Date(`${entry.matchDate}T12:00:00.000Z`))} · {format.format(entry.players)} لاعب</p>
+    </li>)}
+  </ul>;
 }
 
 async function RecentFormIndex() {
@@ -63,6 +92,11 @@ export default function RatingsPage() {
     <div className="space-y-5">
       <RatingsNav active="/ratings" />
       <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل الدوريات...</p>}><LeagueCards /></Suspense>
+      <section className="space-y-3 border-t border-line pt-5">
+        <h2 className="font-display text-xl text-lime">تقارير تقييم المباريات</h2>
+        <p className="text-sm text-ink-muted">كل مباراة انتهت واتقيّم لاعبوها على الفريقين ليها تقرير بيتولّد من نفس البيانات.</p>
+        <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقارير المباريات...</p>}><MatchReports /></Suspense>
+      </section>
       <section className="space-y-3 border-t border-line pt-5">
         <h2 className="font-display text-xl text-lime">فورمة آخر ثلاثة أيام</h2>
         <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل نتائج الفترة...</p>}><RecentFormIndex /></Suspense>
