@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { ContentPage } from "@/components/ContentPage";
 
-export const metadata: Metadata = { title: "من نحن | المدرج", description: "عن موقع المدرج وما يقدمه لمتابعي الرياضة." };
+export const metadata: Metadata = pageMetadata({ title: "من نحن | المدرج", description: "عن موقع المدرج وما يقدمه لمتابعي الرياضة.", path: "/about" });
 
 export default function AboutPage() {
   return (
