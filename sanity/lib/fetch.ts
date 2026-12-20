@@ -11,6 +11,8 @@ import {
   MATCH_DAY_QUERY,
   MATCH_BY_PROVIDER_ID_QUERY,
   PLAYER_RATINGS_QUERY,
+  PLAYER_MATCHES_BY_PLAYER_QUERY,
+  ALL_PLAYER_MATCHES_QUERY,
   SPORTS_COMPETITIONS_QUERY,
   SPORT_COMPETITION_QUERY,
   POST_QUERY,
@@ -175,3 +177,9 @@ export const getPost = (slug: string) => sanityFetch<Post | null>(POST_QUERY, { 
 export const getPostSlugs = () => sanityFetch<{ slug: string }[]>(POST_SLUGS_QUERY, {}, []);
 
 export const getCategorySlugs = () => sanityFetch<{ slug: string }[]>(CATEGORY_SLUGS_QUERY, {}, []);
+
+export const getPlayerMatches = (playerId: string, season: string) =>
+  sanityFetch<import("@/lib/ratings/season").PlayerMatchRow[]>(PLAYER_MATCHES_BY_PLAYER_QUERY, { playerId, season }, []);
+
+export const getAllPlayerMatches = (season: string) =>
+  sanityFetch<import("@/lib/ratings/season").PlayerMatchRow[]>(ALL_PLAYER_MATCHES_QUERY, { season }, []);
