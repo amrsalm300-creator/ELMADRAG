@@ -132,6 +132,7 @@ export const postType = defineType({
             defineField({ name: "caption", title: "تعليق", type: "string" }),
           ],
         }),
+        defineArrayMember({ type: "dataTable" }),
       ],
     }),
   ],
