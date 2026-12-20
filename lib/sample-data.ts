@@ -1,13 +1,10 @@
 // روابط التنقل المشتركة بين الرأس والتذييل.
 export const nav = [
   { label: "الرئيسية", href: "/" },
-  { label: "أخبار الكرة", href: "/category/news" },
+  { label: "أخبار الكرة", href: "/articles" },
   { label: "المباريات", href: "/matches" },
-  { label: "الانتقالات", href: "/transfers" },
   { label: "الدوريات", href: "/category/leagues" },
-  { label: "التحليل", href: "/analysis" },
   { label: "التقييمات", href: "/ratings" },
-  { label: "مقالات", href: "/articles" },
   { label: "فيديوهات", href: "/videos" },
   { label: "ألعاب أخرى", href: "/other-sports" },
 ];
