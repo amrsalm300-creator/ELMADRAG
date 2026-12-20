@@ -60,7 +60,7 @@ const arabicDigraphs: [string, string][] = [
   ["th", "ث"], ["kh", "خ"], ["gh", "غ"], ["ph", "ف"], ["qu", "ك"], ["ck", "ك"],
   ["ng", "نغ"], ["ee", "ي"], ["oo", "و"], ["ou", "او"], ["ow", "او"], ["ai", "اي"],
   ["ay", "اي"], ["ea", "ي"], ["ie", "ي"], ["oa", "و"], ["oi", "وي"], ["oy", "وي"],
-  ["au", "او"], ["aw", "او"], ["wr", "ر"], ["wh", "و"], ["ps", "بس"],
+  ["au", "او"], ["aw", "او"], ["wr", "ر"], ["wh", "و"], ["ps", "بس"], ["son", "سون"],
 ];
 
 function transliterateLatinRun(value: string): string {
@@ -71,9 +71,20 @@ function transliterateLatinRun(value: string): string {
 
   if (/^[A-Z]{2,5}$/.test(value)) return [...value].map((letter) => arabicLetterNames[letter]).join(" ");
 
-  const word = normalized.toLowerCase();
+  const word = normalized
+    .toLowerCase()
+    .replace(/[’'`´ʻʼ]/gu, "")
+    .replace(/([a-z])\1+/gu, "$1");
   let result = "";
-  for (let index = 0; index < word.length;) {
+  let index = 0;
+  // الحروف المتحركة في أول الكلمة ليها كتابة مختلفة عن وسطها.
+  const initialVowels: Record<string, string> = { a: "أ", e: "إ", i: "إي", o: "أو", u: "أو" };
+  const first = word[0];
+  if (first && initialVowels[first]) {
+    result += initialVowels[first];
+    index = 1;
+  }
+  for (; index < word.length;) {
     const digraph = arabicDigraphs.find(([latin]) => word.startsWith(latin, index));
     if (digraph) {
       result += digraph[1];
@@ -91,7 +102,7 @@ function transliterateLatinRun(value: string): string {
 
 /** النقل الحرفي القديم. بيستخدم فقط للأسماء اللي مش في القاموس. */
 export function transliterateTeamName(name: string): string {
-  return toArabicDigits(name.replace(/\p{Script=Latin}+/gu, transliterateLatinRun).replace(/\p{Script=Latin}/gu, (character) => arabicLetters[character.toLowerCase()] ?? "ي"));
+  return toArabicDigits(name.replace(/[’'`´ʻʼ]/gu, "").replace(/\p{Script=Latin}+/gu, transliterateLatinRun).replace(/\p{Script=Latin}/gu, (character) => arabicLetters[character.toLowerCase()] ?? "ي"));
 }
 
 const CLUBS: ClubEntry[] = [
@@ -264,7 +275,7 @@ const CLUBS: ClubEntry[] = [
   { names: ["CR Belouizdad"], arabic: "شباب بلوزداد" },
   { names: ["Club Sportif Sfaxien", "CS Sfaxien"], arabic: "الصفاقسي" },
   { names: ["Durban City"], arabic: "ديربان سيتي" },
-  { names: ["Raja Casablanca", "Raja"], arabic: "الرجاء" },
+  { names: ["Raja Casablanca", "Raja"], arabic: "الرجاء البيضاوي" },
   { names: ["Red Arrows"], arabic: "ريد أروز" },
   { names: ["Réal Bamako", "Real Bamako"], arabic: "ريال باماكو" },
   { names: ["Singida Black Stars"], arabic: "سينغيدا بلاك ستارز" },
