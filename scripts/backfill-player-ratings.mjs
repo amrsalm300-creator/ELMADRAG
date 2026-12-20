@@ -170,6 +170,35 @@ const competitionNames = new Map([
   ["UEFA Europa League", "الدوري الأوروبي"],
 ]);
 
+
+async function fetchMatchStats({ league, eventId, competitionId, teamId, playerId }) {
+  if (!league || !competitionId || !teamId || !playerId) return null;
+  const url = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${league}/events/${eventId}/competitions/${competitionId}/competitors/${teamId}/roster/${playerId}/statistics/0`;
+  let payload;
+  try {
+    payload = await getJson(url);
+  } catch {
+    return null;
+  }
+  const read = (category, name) => {
+    const cat = (payload.splits?.categories ?? []).find((item) => item.name === category);
+    const found = (cat?.stats ?? []).find((item) => item.name === name);
+    const value = Number(found?.value);
+    return Number.isFinite(value) ? value : undefined;
+  };
+  const stats = {
+    tacklesWon: read("defensive", "effectiveTackles"),
+    tacklesAttempted: read("defensive", "totalTackles"),
+    duelsWon: read("general", "duelsWon"),
+    duelsAttempted: read("general", "duels"),
+    accuratePasses: read("offensive", "accuratePasses"),
+    passesAttempted: read("offensive", "totalPasses"),
+    keyPasses: read("offensive", "shotAssists"),
+  };
+  const kept = Object.fromEntries(Object.entries(stats).filter(([, value]) => value !== undefined));
+  return Object.keys(kept).length ? kept : null;
+}
+
 const matches = [];
 const seen = new Set();
 let boardDays = 0;
@@ -251,6 +280,13 @@ for (const match of workList) {
       const startMinute = started ? 0 : (sub?.in ?? null);
       const endMinute = sub?.out ?? matchEnd;
       const minutes = startMinute === null ? undefined : Math.max(0, Math.round(endMinute - startMinute));
+      const matchStats = await fetchMatchStats({
+        league: summary.header?.league?.slug,
+        eventId: match.providerEventId,
+        competitionId: summary.header?.competitions?.[0]?.id,
+        teamId: side.team?.id,
+        playerId: player.athlete?.id,
+      });
       docs.push({
         _id: `player-match-${match.providerEventId}-${player.athlete?.id}`,
         _type: "playerMatch",
@@ -272,6 +308,7 @@ for (const match of workList) {
         result,
         rating,
         ...(minutes === undefined ? {} : { minutes }),
+        ...(matchStats ? { stats: matchStats } : {}),
         formulaVersion: FORMULA.version,
         sourceName: "ESPN",
         sourceUrl: `https://www.espn.com/soccer/match/_/gameId/${match.providerEventId}`,
