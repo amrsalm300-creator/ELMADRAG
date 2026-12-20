@@ -11,8 +11,8 @@ import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, withRunningTotals 
 
 export const metadata: Metadata = { title: "تقييمات اللاعبين | المدرج", description: "تقييم تراكمي لكل لاعب من مبارياته في الموسم." };
 
-async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
-  const { season: seasonParam } = await searchParams;
+async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?: string; page?: string }> }) {
+  const { season: seasonParam, page: pageParam } = await searchParams;
   const season = seasonFromSlug(seasonParam);
   await connection();
   const rows = await getAllPlayerMatches(season);
@@ -27,6 +27,14 @@ async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?:
     const running = withRunningTotals(entry.rows);
     return { ...entry, matches: running.length, total: running.at(-1)?.cumulative ?? 0, minutes: entry.rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0) };
   }).sort((a, b) => b.total - a.total);
+  const pageSize = 100;
+  const pageCount = Math.max(1, Math.ceil(players.length / pageSize));
+  const requestedPage = Number.parseInt(pageParam ?? "1", 10);
+  const page = Number.isFinite(requestedPage) ? Math.min(Math.max(requestedPage, 1), pageCount) : 1;
+  const pagePlayers = players.slice((page - 1) * pageSize, page * pageSize);
+  const pageHref = (target: number) => `/ratings/players?season=${seasonSlug(season)}&page=${target}`;
+  const pageNumbers = Array.from({ length: pageCount }, (_, index) => index + 1)
+    .filter((number) => number === 1 || number === pageCount || Math.abs(number - page) <= 2);
 
   return <div className="space-y-4">
     <RatingsNav active="/ratings/players" />
@@ -45,8 +53,8 @@ async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?:
           <th scope="col" className="px-3 py-2 text-end">دقائق</th>
           <th scope="col" className="px-3 py-2 text-end">الإجمالي التراكمي</th>
         </tr></thead>
-        <tbody>{players.slice(0, 300).map((entry, index) => <tr key={entry.playerId} className="border-b border-line/60 last:border-0">
-          <td className="px-3 py-2">{format.format(index + 1)}</td>
+        <tbody>{pagePlayers.map((entry, index) => <tr key={entry.playerId} className="border-b border-line/60 last:border-0">
+          <td className="px-3 py-2">{format.format((page - 1) * pageSize + index + 1)}</td>
           <td className="px-3 py-2"><Link href={`/players/${encodeURIComponent(entry.playerId)}?season=${seasonSlug(season)}`} className="font-bold text-lime hover:underline">{arabicPlayerName(entry.player)}</Link></td>
           <td className="px-3 py-2">{entry.team ? arabicTeamName(entry.team) : "—"}</td>
           <td className="px-3 py-2 text-end tabular-nums">{format.format(entry.matches)}</td>
@@ -55,7 +63,15 @@ async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?:
         </tr>)}</tbody>
       </table>
     </div> : <p className="rounded-xl border border-dashed border-line p-5">مفيش تقييمات لاعبين مسجلة لموسم {season} لحد دلوقتي.</p>}
-    <p className="text-xs">{format.format(players.length)} لاعب في القائمة (بنعرض أول ٣٠٠). الموسم الحالي {CURRENT_SEASON}.</p>
+    {players.length > pageSize && <nav aria-label="صفحات اللاعبين" className="flex flex-wrap items-center gap-1 text-sm">
+      {page > 1 && <Link href={pageHref(page - 1)} className="rounded-lg border border-line px-3 py-1 font-bold text-lime hover:bg-surface">السابق</Link>}
+      {pageNumbers.map((number, position) => <span key={number} className="flex items-center gap-1">
+        {position > 0 && number - pageNumbers[position - 1] > 1 && <span className="px-1 text-ink-muted">…</span>}
+        <Link href={pageHref(number)} aria-current={number === page ? "page" : undefined} className={`rounded-lg border border-line px-3 py-1 font-bold ${number === page ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{format.format(number)}</Link>
+      </span>)}
+      {page < pageCount && <Link href={pageHref(page + 1)} className="rounded-lg border border-line px-3 py-1 font-bold text-lime hover:bg-surface">التالي</Link>}
+    </nav>}
+    <p className="text-xs">{format.format(players.length)} لاعب في القائمة · صفحة {format.format(page)} من {format.format(pageCount)} · <Link className="font-bold text-lime underline" href="/ratings/players/directory">اللاعبون بالفريق</Link> · الموسم الحالي {CURRENT_SEASON}.</p>
     <Link className="font-bold text-lime hover:underline" href="/ratings">العودة إلى تقييم الفرق</Link>
   </div>;
 }
