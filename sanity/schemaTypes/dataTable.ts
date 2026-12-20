@@ -63,7 +63,7 @@ export const dataTableType = defineType({
               name: "cells",
               title: "الخلايا",
               type: "array",
-              of: [{ type: "string" }],
+              of: [{ type: "string" }, { type: "number" }],
               validation: (rule) => rule.min(2).max(10),
             }),
           ],
