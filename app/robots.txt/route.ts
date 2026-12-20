@@ -1,4 +1,4 @@
-const BASE = "https://elmadrag.vercel.app";
+import { SITE_URL } from "@/lib/site";
 
 export function GET() {
   const body = [
@@ -7,7 +7,7 @@ export function GET() {
     "Disallow: /studio",
     "Disallow: /api/",
     "",
-    `Sitemap: ${BASE}/sitemap.xml`,
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
     "",
   ].join("\n");
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=3600" } });
