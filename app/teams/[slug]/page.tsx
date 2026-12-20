@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -9,7 +10,10 @@ import { computeRecentForm } from "@/lib/team-form";
 import { getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
-export const metadata: Metadata = { title: "تقييم الفريق | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return pageMetadata({ title: "تقييم الفريق | المدرج", path: `/teams/${encodeURIComponent(slug)}` });
+}
 
 async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   // الرابط ممكن يوصل مرمّز (%D8%A7...)؛ بنفك الترميز قبل أي استخدام،
