@@ -24,6 +24,10 @@ export const leagueDefs: LeagueDef[] = [
 
 const bySlug = new Map(leagueDefs.map((league) => [league.slug, league]));
 
+export function leagueForCompetition(competition: string) {
+  return leagueDefs.find((league) => league.competitions.includes(competition)) ?? null;
+}
+
 export function getLeague(slug: string) {
   return bySlug.get(slug) ?? null;
 }
