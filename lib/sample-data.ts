@@ -3,7 +3,7 @@ export const nav = [
   { label: "الرئيسية", href: "/" },
   { label: "أخبار الكرة", href: "/articles" },
   { label: "المباريات", href: "/matches" },
-  { label: "الدوريات", href: "/category/leagues" },
+  { label: "الدوريات", href: "/leagues" },
   { label: "التقييمات", href: "/ratings" },
   { label: "فيديوهات", href: "/videos" },
   { label: "ألعاب أخرى", href: "/other-sports" },
