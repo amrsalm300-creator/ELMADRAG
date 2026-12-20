@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "الإحصائيات | المدرج", description: "إحصائيات المباريات وتقييم اللاعبين والفرق." };
+export const metadata: Metadata = pageMetadata({ title: "الإحصائيات | المدرج", description: "إحصائيات المباريات وتقييم اللاعبين والفرق.", path: "/statistics" });
 
 async function StatisticsContents() {
   const records = await getSeasonPlayerRatings();
