@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -8,7 +9,11 @@ import { ArticleGrid } from "@/components/Articles";
 import { otherSports } from "@/lib/sample-data";
 import { getLatestPosts } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "ألعاب أخرى | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ sport: string }> }): Promise<Metadata> {
+  const { sport } = await params;
+  const slug = sport;
+  return pageMetadata({ title: "ألعاب أخرى | المدرج", path: `/other-sports/${slug}` });
+}
 
 async function SportContents({ params }: { params: Promise<{ sport: string }> }) {
   const { sport: slug } = await params;
