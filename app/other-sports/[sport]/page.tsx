@@ -23,9 +23,6 @@ async function SportContents({ params }: { params: Promise<{ sport: string }> })
       <h2 className="font-display text-2xl text-lime">{sport.label}</h2>
       <Link href="/other-sports" className="font-bold text-lime hover:underline">كل الرياضات</Link>
     </div>
-    <nav aria-label="الرياضات" className="flex flex-wrap gap-2 text-sm">
-      {otherSports.map((item) => <Link key={item.slug} href={`/other-sports/${item.slug}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item.slug === sport.slug ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item.label}</Link>)}
-    </nav>
     <ArticleGrid posts={sportPosts} empty={`لسه مفيش مقالات منشورة في ${sport.label}.`} />
   </div>;
 }
