@@ -8,6 +8,21 @@ import { arabicPlayerName } from "@/lib/player-names";
 import { getPlayerMatches } from "@/sanity/lib/fetch";
 import { SEASONS, seasonFromSlug, seasonSlug, seasonTotals, withRunningTotals } from "@/lib/ratings/season";
 
+function statLine(row: { positionGroup?: string; stats?: { tacklesWon?: number; tacklesAttempted?: number; duelsWon?: number; duelsAttempted?: number; aerialWon?: number; aerialAttempted?: number; accuratePasses?: number; passesAttempted?: number; keyPasses?: number }; goals?: number; assists?: number }) {
+  const pair = (label: string, won?: number, total?: number) => (won === undefined && total === undefined ? null : `${label} ${won ?? 0} من ${total ?? 0}`);
+  const parts: (string | null)[] = [];
+  if (row.positionGroup === "DF") {
+    parts.push(pair("تدخلات", row.stats?.tacklesWon, row.stats?.tacklesAttempted));
+    parts.push(pair("ثنائيات", row.stats?.duelsWon, row.stats?.duelsAttempted));
+    parts.push(pair("هوائية", row.stats?.aerialWon, row.stats?.aerialAttempted));
+    parts.push(pair("تمريرات", row.stats?.accuratePasses, row.stats?.passesAttempted));
+  } else {
+    parts.push(`مساهمات ${(row.goals ?? 0) + (row.assists ?? 0)}`);
+    parts.push(row.stats?.keyPasses === undefined ? null : `تمريرات مفتاحية ${row.stats.keyPasses}`);
+  }
+  return parts.filter(Boolean).join(" · ");
+}
+
 export const metadata: Metadata = { title: "تقييم اللاعب | المدرج" };
 
 async function PlayerContents({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
@@ -62,6 +77,7 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
             <th scope="col" className="px-2 py-2 text-end">أهداف</th>
             <th scope="col" className="px-2 py-2 text-end">صناعة</th>
             <th scope="col" className="px-2 py-2 text-start">كروت</th>
+            <th scope="col" className="px-2 py-2 text-start">إحصاءات المباراة</th>
             <th scope="col" className="px-2 py-2 text-end">تقييم المباراة</th>
             <th scope="col" className="px-2 py-2 text-end">الإجمالي التراكمي</th>
           </tr></thead>
@@ -73,12 +89,13 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
             <td className="px-2 py-2 text-end tabular-nums">{format.format(row.goals ?? 0)}</td>
             <td className="px-2 py-2 text-end tabular-nums">{format.format(row.assists ?? 0)}</td>
             <td className="px-2 py-2 text-xs">{cards(row.yellowCards ?? 0, row.redCards ?? 0)}</td>
+            <td className="px-2 py-2 text-xs">{statLine(row) || "—"}</td>
             <td className="px-2 py-2 text-end tabular-nums">{format.format(row.rating)}</td>
             <td className="px-2 py-2 text-end font-bold tabular-nums text-lime">{format.format(row.cumulative)}</td>
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="text-xs">المصدر: ESPN لبيانات المباريات والدقائق والكروت. الدقائق محسوبة من أحداث التبديل، ولو مفيش حدث تبديل للاعب بتتحسب من بداية أو نهاية الماتش.</p>
+      <p className="text-xs">إحصاءات المباراة من ESPN لنفس المباراة: للمدافع التدخلات والثنائيات والهوائية والتمريرات، وللمهاجم والوسط مساهمات الأهداف والتمريرات المفتاحية. أي إحصاء مش منشور بيسيب الخانة فاضية، مش صفر. المصدر: ESPN لبيانات المباريات والدقائق والكروت. الدقائق محسوبة من أحداث التبديل، ولو مفيش حدث تبديل للاعب بتتحسب من بداية أو نهاية الماتش.</p>
     </section>
     <Link className="font-bold text-lime hover:underline" href="/ratings/players">كل تقييمات اللاعبين</Link>
   </div>;
