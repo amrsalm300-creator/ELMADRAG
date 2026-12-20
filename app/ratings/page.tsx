@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { CURRENT_SEASON, seasonSlug } from "@/lib/ratings/season";
 import { RatingsNav } from "@/components/RatingsNav";
 import { computeRecentForm } from "@/lib/team-form";
 
-export const metadata: Metadata = { title: "التقييمات | المدرج", description: "تقييمات تراكمية للاعبين حسب الدوري والفريق، وطريقة الحساب المنشورة." };
+export const metadata: Metadata = pageMetadata({ title: "التقييمات | المدرج", description: "تقييمات تراكمية للاعبين حسب الدوري والفريق، وطريقة الحساب المنشورة.", path: "/ratings" });
 
 async function LeagueCards() {
   await connection();
