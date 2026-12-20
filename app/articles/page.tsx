@@ -27,6 +27,10 @@ async function PublishedArticles({ searchParams }: { searchParams: Promise<{ pag
   return (
     <>
       <Link href="/articles/tomorrow-matches" className="block rounded-xl border border-line bg-surface-raised p-4 font-bold text-lime hover:bg-surface">مواعيد مباريات الغد بتوقيت القاهرة</Link>
+      <nav aria-label="أقسام أخبار الكرة" className="flex flex-wrap gap-2 text-sm">
+        <span aria-current="page" className="rounded-lg bg-lime px-3 py-1 font-bold text-on-lime">أخبار الكرة</span>
+        <Link href="/analysis" className="rounded-lg border border-line px-3 py-1 font-bold text-ink-muted hover:text-lime">التحليل</Link>
+      </nav>
       <SectionTitle>المقالات</SectionTitle>
       <p className="text-xs text-ink-muted">{new Intl.NumberFormat("ar-EG").format(total)} مقال منشور · صفحة {new Intl.NumberFormat("ar-EG").format(page)} من {new Intl.NumberFormat("ar-EG").format(pageCount)}</p>
       <CategoryNav categories={categories} />
