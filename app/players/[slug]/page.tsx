@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -23,7 +24,10 @@ function statLine(row: { positionGroup?: string; stats?: { tacklesWon?: number; 
   return parts.filter(Boolean).join(" · ");
 }
 
-export const metadata: Metadata = { title: "تقييم اللاعب | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return pageMetadata({ title: "تقييم اللاعب | المدرج", path: `/players/${encodeURIComponent(slug)}` });
+}
 
 async function PlayerContents({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
   const { slug: routeSlug } = await params;
