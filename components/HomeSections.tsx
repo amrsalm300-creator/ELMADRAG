@@ -7,6 +7,7 @@ import type { CategoryWithPosts, PostCard, PublishedStandings as PublishedStandi
 
 export function Standings({ data }: { data: PublishedStandingsData | null }) {
   if (!data) return null;
+  const rowsLabel = new Intl.NumberFormat("ar-EG").format(data.rows.length);
 
   return (
     <Card className="p-4">
@@ -16,7 +17,15 @@ export function Standings({ data }: { data: PublishedStandingsData | null }) {
           {formatDate(data.publishedAt)}
         </time>
       </div>
-      <StandingsTable rows={data.rows} caption={`ترتيب الدوري المصري وفقًا لآخر جدول منشور في مقال: ${data.title}`} />
+      <details className="group rounded-lg border border-line bg-surface-sunken/40">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-bold text-lime marker:content-none">
+          <span>جدول الترتيب الكامل · {rowsLabel}</span>
+          <span aria-hidden="true" className="text-ink-muted transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <div className="p-2 pt-0">
+          <StandingsTable rows={data.rows} caption={`ترتيب الدوري المصري وفقًا لآخر جدول منشور في مقال: ${data.title}`} />
+        </div>
+      </details>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
         <Link href={`/articles/${data.slug}`} className="font-bold text-lime hover:underline">
           المصدر: {data.title}
