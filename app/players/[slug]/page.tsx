@@ -1,42 +1,90 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
-import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
-import { normalizeKey } from "@/lib/team-names";
-import { getSeasonPlayerRatings } from "@/sanity/lib/fetch";
+import { arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
+import { getPlayerMatches } from "@/sanity/lib/fetch";
+import { SEASONS, seasonFromSlug, seasonSlug, seasonTotals, withRunningTotals } from "@/lib/ratings/season";
 
 export const metadata: Metadata = { title: "تقييم اللاعب | المدرج" };
 
-async function PlayerContents({ params }: { params: Promise<{ slug: string }> }) {
-  // نفس قاعدة صفحة الفريق: نفك ترميز الرابط، والاسم من البيانات.
+async function PlayerContents({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
   const { slug: routeSlug } = await params;
-  const slug = decodeRouteSlug(routeSlug);
-  const records = await getSeasonPlayerRatings();
-  const playerRecords = records.filter((record) =>
-    record.slug === slug
-    || normalizeKey(record.player) === normalizeKey(slug)
-    || normalizeKey(record.player) === normalizeKey(slug.replace(/-/g, " ")),
-  );
-  const name = playerRecords[0]?.player ?? (/\p{Script=Arabic}/u.test(slug) ? slug.replace(/-/g, " ") : arabicTeamName(slug.replace(/-/g, " ")));
+  const playerId = decodeRouteSlug(routeSlug);
+  const { season: seasonParam } = await searchParams;
+  const season = seasonFromSlug(seasonParam);
+  await connection();
+  const rows = await getPlayerMatches(playerId, season);
+  const running = withRunningTotals(rows);
+  const totals = seasonTotals(rows);
   const format = new Intl.NumberFormat("ar-EG");
-  return <div className="space-y-4">
-    <h2 className="font-display text-xl text-lime">{name}</h2>
-    {playerRecords.length ? <>
-      <p>تقييمات الموسم المسجلة للاعب، مع إظهار المصدر وطريقة الحساب عندما تكون متاحة.</p>
-      <div className="space-y-3">{playerRecords.map((record) => <article key={record._id} className="rounded-xl border border-line bg-surface-raised p-4">
-        <h3 className="font-display text-xl text-lime">{record.season} · {record.league}</h3>
-        <p className="mt-1">الفريق: <Link className="font-bold hover:text-lime" href={`/teams/${encodeURIComponent(arabicSlug(record.club))}`}>{record.club}</Link></p>
-        <p>التقييم: {format.format(record.score)} من ١٠٠ · الدقائق: {format.format(record.minutes ?? 0)} · المباريات: {format.format(record.appearances ?? 0)}</p>
-        <p>الأهداف: {format.format(record.goals ?? 0)} · صناعة الأهداف: {format.format(record.assists ?? 0)}</p>
-        {record.sourceUrl && <a className="text-xs font-bold text-lime underline" href={record.sourceUrl} target="_blank" rel="noreferrer">مصدر البيانات: {record.sourceName ?? "المصدر"}</a>}
-      </article>)}</div>
-    </> : <div className="rounded-xl border border-dashed border-line p-5"><p>صفحة اللاعب جاهزة، لكن لا توجد لها بيانات موسم منشورة من مصدر معتمد بعد.</p><Link className="mt-3 inline-block font-bold text-lime hover:underline" href="/ratings/teams">تصفح تقييمات الفرق</Link></div>}
+  const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+  const player = rows[0]?.player ?? "";
+  const team = rows[0]?.team ?? "";
+  const formulaVersion = rows[0]?.formulaVersion ?? "1.0";
+  const cards = (yellow: number, red: number) => [yellow ? `${format.format(yellow)} صفراء` : "", red ? `${format.format(red)} حمراء` : ""].filter(Boolean).join(" · ") || "—";
+
+  if (!rows.length) {
+    return <div className="space-y-4">
+      <p className="rounded-xl border border-dashed border-line p-5">مفيش تقييمات مسجلة للاعب ده في موسم {season} لحد دلوقتي.</p>
+      <Link className="font-bold text-lime hover:underline" href="/ratings/players">كل تقييمات اللاعبين</Link>
+    </div>;
+  }
+
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="font-display text-2xl text-lime">{player}</h2>
+        <p className="mt-1 text-sm">{arabicTeamName(team)} · موسم {season}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {SEASONS.map((item) => <Link key={item} href={`/players/${encodeURIComponent(playerId)}?season=${seasonSlug(item)}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item === season ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item}</Link>)}
+        <a href={`/players/${encodeURIComponent(playerId)}/ratings.csv?season=${seasonSlug(season)}`} download className="rounded-lg bg-surface-raised px-3 py-1 font-bold text-lime hover:bg-surface">تنزيل ملف اللاعب CSV</a>
+      </div>
+    </div>
+
+    <section className="grid gap-3 sm:grid-cols-4">
+      {[["التقييم التراكمي", format.format(totals.rating)], ["مباريات", format.format(totals.matches)], ["دقائق", format.format(totals.minutes)], ["أهداف", format.format(totals.goals)]].map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-surface-raised p-3"><p className="text-xs text-ink-muted">{label}</p><p className="mt-1 font-display text-2xl text-lime">{value}</p></div>)}
+    </section>
+
+    <section className="space-y-2">
+      <h3 className="font-display text-xl text-ink">مباراة بمباراة</h3>
+      <p className="text-xs">كل سطر بيضيف تقييم المباراة على الإجمالي اللي قبله. الصيغة ثابتة من أول الموسم (إصدار {formulaVersion}) وموجودة بالتفصيل في <Link className="font-bold text-lime underline" href="/ratings/method">طريقة الحساب</Link>.</p>
+      <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead><tr className="border-b border-line bg-surface-sunken text-xs text-ink-muted">
+            <th scope="col" className="px-2 py-2 text-start">التاريخ</th>
+            <th scope="col" className="px-2 py-2 text-start">المسابقة</th>
+            <th scope="col" className="px-2 py-2 text-start">الخصم</th>
+            <th scope="col" className="px-2 py-2 text-end">دقائق</th>
+            <th scope="col" className="px-2 py-2 text-end">أهداف</th>
+            <th scope="col" className="px-2 py-2 text-end">صناعة</th>
+            <th scope="col" className="px-2 py-2 text-start">كروت</th>
+            <th scope="col" className="px-2 py-2 text-end">تقييم المباراة</th>
+            <th scope="col" className="px-2 py-2 text-end">الإجمالي التراكمي</th>
+          </tr></thead>
+          <tbody>{running.map((row) => <tr key={row._id} className="border-b border-line/60 last:border-0">
+            <td className="px-2 py-2 whitespace-nowrap">{dates.format(new Date(`${row.matchDate}T12:00:00.000Z`))}</td>
+            <td className="px-2 py-2">{row.competition ? arabicTeamName(row.competition) : "—"}</td>
+            <td className="px-2 py-2">{row.opponent ? arabicTeamName(row.opponent) : "—"}</td>
+            <td className="px-2 py-2 text-end tabular-nums">{row.minutes === undefined ? "—" : format.format(row.minutes)}</td>
+            <td className="px-2 py-2 text-end tabular-nums">{format.format(row.goals ?? 0)}</td>
+            <td className="px-2 py-2 text-end tabular-nums">{format.format(row.assists ?? 0)}</td>
+            <td className="px-2 py-2 text-xs">{cards(row.yellowCards ?? 0, row.redCards ?? 0)}</td>
+            <td className="px-2 py-2 text-end tabular-nums">{format.format(row.rating)}</td>
+            <td className="px-2 py-2 text-end font-bold tabular-nums text-lime">{format.format(row.cumulative)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p className="text-xs">المصدر: ESPN لبيانات المباريات والدقائق والكروت. الدقائق محسوبة من أحداث التبديل، ولو مفيش حدث تبديل للاعب بتتحسب من بداية أو نهاية الماتش.</p>
+    </section>
+    <Link className="font-bold text-lime hover:underline" href="/ratings/players">كل تقييمات اللاعبين</Link>
   </div>;
 }
 
-export default function PlayerPage({ params }: { params: Promise<{ slug: string }> }) {
-  return <ContentPage title="تقييم اللاعب" active="/statistics">
-    <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقييمات اللاعب...</p>}><PlayerContents params={params} /></Suspense>
+export default function PlayerPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
+  return <ContentPage title="تقييم اللاعب" active="/ratings">
+    <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقييمات اللاعب...</p>}><PlayerContents params={params} searchParams={searchParams} /></Suspense>
   </ContentPage>;
 }
