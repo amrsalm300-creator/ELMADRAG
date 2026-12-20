@@ -40,7 +40,8 @@ export const MATCH_DAY_QUERY = defineQuery(`
     | order(kickoffAt asc) {
       _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
       kickoffAt, status, homeScore, awayScore, liveMinute,
-      providerUpdatedAt, sourceUrl
+      providerUpdatedAt, sourceUrl,
+      previewPublished, previewTitle, previewChannels[]{channel, commentator}
     }
 `);
 
@@ -48,7 +49,8 @@ export const MATCH_BY_PROVIDER_ID_QUERY = defineQuery(`
   *[_type == "matchDay" && providerEventId == $providerEventId][0] {
     _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
     kickoffAt, status, homeScore, awayScore, liveMinute,
-    providerUpdatedAt, sourceUrl
+    providerUpdatedAt, sourceUrl,
+    previewPublished, previewTitle, previewChannels[]{channel, commentator}
   }
 `);
 
