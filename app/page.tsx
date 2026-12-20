@@ -50,7 +50,7 @@ async function PublishedStandings() {
       rows,
       source: source?.standingsSource ?? undefined,
       sourceUrl: source?.standingsSourceUrl ?? undefined,
-      updatedAt: source?.publishedAt ? source.publishedAt.slice(0, 10) : undefined,
+      updatedAt: source?.standingsUpdatedAt ?? (source?.publishedAt ? source.publishedAt.slice(0, 10) : undefined),
       articleSlug: source?.slug,
     };
   });
