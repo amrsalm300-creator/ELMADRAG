@@ -119,6 +119,28 @@ export const postType = defineType({
       validation: (r) => r.required(),
     }),
     defineField({
+      name: "league",
+      title: "الدوري",
+      description: "الدوري اللي المقال بيخصه. صفحات الدوريات بتتبني من الحقل ده.",
+      type: "string",
+      options: {
+        list: [
+          { title: "الدوري المصري", value: "egypt" },
+          { title: "الدوري السعودي", value: "saudi" },
+          { title: "الدوري التركي", value: "turkey" },
+          { title: "الدوري الإنجليزي الممتاز", value: "england" },
+          { title: "الدوري الإسباني", value: "spain" },
+          { title: "الدوري الإيطالي", value: "italy" },
+          { title: "الدوري الألماني", value: "germany" },
+          { title: "الدوري الفرنسي", value: "france" },
+          { title: "الدوري البرازيلي", value: "brazil" },
+          { title: "الدوري الأرجنتيني", value: "argentina" },
+          { title: "الدوري الأمريكي", value: "usa" },
+          { title: "البطولات الأفريقية", value: "africa" },
+        ],
+      },
+    }),
+    defineField({
       name: "body",
       title: "نص المقال",
       type: "array",
