@@ -98,7 +98,10 @@ export const bodyComponents: PortableTextComponents = {
   types: {
     dataTable: ({ value }) => {
       const columns: { title?: string; align?: string }[] = value?.columns ?? [];
-      const rows: { cells?: string[] }[] = value?.rows ?? [];
+      const rows: { cells?: (string | number)[] }[] = value?.rows ?? [];
+      const digits = new Intl.NumberFormat("ar-EG");
+      const cellText = (cell: string | number | undefined) =>
+        typeof cell === "number" ? digits.format(cell).replace(/\u061C/gu, "") : cell ?? "";
       if (columns.length < 2 || rows.length === 0) return null;
       return (
         <figure className="my-6">
@@ -126,7 +129,7 @@ export const bodyComponents: PortableTextComponents = {
                     className={`border-b border-line/60 last:border-0 ${value?.highlightRow === rowIndex + 1 ? "bg-lime/10" : ""}`}
                   >
                     {columns.map((column, cellIndex) => {
-                      const cell = row.cells?.[cellIndex] ?? "";
+                      const cell = cellText(row.cells?.[cellIndex]);
                       return cellIndex === 0 ? (
                         <th key={`cell-${cellIndex}`} scope="row" className="px-3 py-2 text-start font-bold text-ink">{cell}</th>
                       ) : (
