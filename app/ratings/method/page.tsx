@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { RatingsNav } from "@/components/RatingsNav";
 
-export const metadata: Metadata = { title: "طريقة حساب تقييم اللاعب | المدرج", description: "الصيغة الثابتة لتقييم كل لاعب في كل مباراة والتقييم التراكمي للموسم." };
+export const metadata: Metadata = pageMetadata({ title: "طريقة حساب تقييم اللاعب | المدرج", description: "الصيغة الثابتة لتقييم كل لاعب في كل مباراة والتقييم التراكمي للموسم.", path: "/ratings/method" });
 
 const rows: [string, string][] = [
   ["أساس المشاركة", "٦٫٠ لكل لاعب بيشارك في المباراة، أساسي أو داخل بديل."],
