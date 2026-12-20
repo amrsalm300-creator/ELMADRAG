@@ -5,8 +5,8 @@ import { connection } from "next/server";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { matchDayWindowDates } from "@/lib/match-day";
-import { getMatchDay } from "@/sanity/lib/fetch";
+import { arabicTeamName, matchDayWindowDates, matchTimeFormatter } from "@/lib/match-day";
+import { getMatchDay, getPublishedPreviews } from "@/sanity/lib/fetch";
 export const metadata: Metadata = { title: "المباريات اليوم والأمس وغدًا | المدرج" };
 
 async function ResultsPanel() {
@@ -18,6 +18,21 @@ async function ResultsPanel() {
     getMatchDay(dates.tomorrow),
   ]);
   return <MatchesPanel window={{ dates, yesterday, today, tomorrow }} />;
+}
+
+async function PublishedPreviews() {
+  await connection();
+  const previews = await getPublishedPreviews(30);
+  if (previews.length === 0) return null;
+  return <section className="w-full space-y-2" aria-label="معاينات المباريات">
+    <h2 className="font-display text-2xl text-lime">معاينات المباريات</h2>
+    <ul className="rounded-xl border border-line bg-surface-raised">
+      {previews.map((match) => <li key={match._id} className="border-b border-line/60 px-3 py-2 last:border-0">
+        <Link href={`/matches/${encodeURIComponent(match.providerEventId)}/preview`} className="text-sm font-bold text-lime hover:underline">{match.previewTitle}</Link>
+        <span className="text-xs text-ink-muted"> · {arabicTeamName(match.homeTeam)} × {arabicTeamName(match.awayTeam)} · {matchTimeFormatter.format(new Date(match.kickoffAt))} بتوقيت القاهرة</span>
+      </li>)}
+    </ul>
+  </section>;
 }
 
 export default function MatchesPage() {
@@ -35,6 +50,9 @@ export default function MatchesPage() {
             <ResultsPanel />
           </Suspense>
         </section>
+        <Suspense fallback={null}>
+          <PublishedPreviews />
+        </Suspense>
       </main>
       <SiteFooter />
     </>
