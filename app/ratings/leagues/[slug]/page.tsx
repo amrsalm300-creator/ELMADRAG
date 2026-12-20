@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { RatingsNav } from "@/components/RatingsNav";
+import { arabicTeamName } from "@/lib/match-day";
 import { leagueFromSlug, rowsForLeague, teamsInLeague } from "@/lib/ratings/leagues";
 import { CURRENT_SEASON, seasonSlug } from "@/lib/ratings/season";
 import { getAllPlayerMatches } from "@/sanity/lib/fetch";
@@ -42,7 +43,7 @@ async function LeagueTeams({ params }: { params: Promise<{ slug: string }> }) {
         </tr></thead>
         <tbody>{teams.map((team, index) => <tr key={team.teamSlug} className="border-b border-line/60 last:border-0">
           <td className="px-3 py-2">{format.format(index + 1)}</td>
-          <td className="px-3 py-2"><Link href={`/teams/${encodeURIComponent(team.teamSlug)}`} className="font-bold text-lime hover:underline">{team.team}</Link></td>
+          <td className="px-3 py-2"><Link href={`/teams/${encodeURIComponent(team.teamSlug)}`} className="font-bold text-lime hover:underline">{arabicTeamName(team.team)}</Link></td>
           <td className="px-3 py-2 text-end tabular-nums">{format.format(team.players)}</td>
           <td className="px-3 py-2 text-end tabular-nums">{format.format(team.matches)}</td>
           <td className="px-3 py-2 text-end">{label(team.lastMatchDate)}</td>
