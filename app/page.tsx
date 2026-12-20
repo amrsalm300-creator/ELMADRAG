@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { HeroSlider } from "@/components/HeroSlider";
 import { HomeEditorial } from "@/components/HomeSections";
 import { StandingsGrid } from "@/components/StandingsGrid";
+import { HomeMatchesSection } from "@/components/HomeMatchesSection";
 import type { StandingsCardData } from "@/components/StandingsGrid";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { Newsletter } from "@/components/Newsletter";
@@ -58,6 +59,13 @@ async function PublishedStandings() {
   return <StandingsGrid primary={primary} secondary={secondary} />;
 }
 
+async function PublishedMatchesSection() {
+  await connection();
+  const dates = matchDayWindowDates();
+  const [today, tomorrow] = await Promise.all([getMatchDay(dates.today), getMatchDay(dates.tomorrow)]);
+  return <HomeMatchesSection today={today} tomorrow={tomorrow} />;
+}
+
 async function PublishedEditorial() {
   const [posts, categories] = await Promise.all([getLatestPosts(6), getCategories()]);
   const categoryFeeds = await Promise.all(categories.map((category) => getCategoryWithPosts(category.slug)));
@@ -82,6 +90,9 @@ export default function Home() {
         <div className="space-y-6">
           <Suspense fallback={loadingPanel("بنحمّل جدول الدوري...")}>
             <PublishedStandings />
+          </Suspense>
+          <Suspense fallback={loadingPanel("بنحمّل المباريات بمواعيدها...")}>
+            <PublishedMatchesSection />
           </Suspense>
           <Suspense fallback={loadingPanel("بنحمّل المقالات...")}>
             <PublishedEditorial />
