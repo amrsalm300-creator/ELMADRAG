@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +7,10 @@ import { ContentPage } from "@/components/ContentPage";
 import { arabicSlug } from "@/lib/match-day";
 import { getMatchByProviderId, getMatchRatingCount } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = { title: "تفاصيل المباراة | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return pageMetadata({ title: "تفاصيل المباراة | المدرج", path: `/matches/${encodeURIComponent(slug)}` });
+}
 
 async function MatchContents({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
