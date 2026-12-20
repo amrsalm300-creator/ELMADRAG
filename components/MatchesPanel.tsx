@@ -24,6 +24,12 @@ function displayFor(match: MatchDayItem) {
   return { primary: matchTimeFormatter.format(new Date(match.kickoffAt)), secondary: "بتوقيت القاهرة", live: false };
 }
 
+function channelsOf(match: MatchDayItem) {
+  return (match.previewChannels ?? [])
+    .map((entry) => (entry.commentator ? `${entry.channel ?? ""} (${entry.commentator})` : entry.channel ?? ""))
+    .filter(Boolean);
+}
+
 function MatchRow({ match }: { match: MatchDayItem }) {
   const display = displayFor(match);
   return (
@@ -74,6 +80,7 @@ function AutoTicker({ items, day }: { items: MatchDayItem[]; day: DayKey }) {
 export function MatchesPanel({ window }: { window: MatchDayWindow }) {
   const [day, setDay] = useState<DayKey>("today");
   const items = window[day];
+  const previews = items.filter((item) => item.previewPublished);
   const updateTimestamp = items.find((item) => item.providerUpdatedAt)?.providerUpdatedAt;
   const updatedAt = updateTimestamp
     ? new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(updateTimestamp))
@@ -104,6 +111,21 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
       <div className="min-h-[88px] flex-1">
         <AutoTicker items={items} day={day} />
       </div>
+      {previews.length > 0 && (
+        <div className="mt-2 space-y-1 rounded-lg border border-line/70 bg-surface/40 p-2" aria-label="معاينات مباريات اليوم المختار">
+          {previews.map((match) => (
+            <div key={`preview-${match._id}`} className="text-[11px] leading-5">
+              <Link href={`/matches/${encodeURIComponent(match.providerEventId)}`} className="font-bold text-lime hover:underline">
+                {match.previewTitle || `${match.homeTeam} × ${match.awayTeam}`}
+              </Link>
+              <span className="text-ink-muted"> · {match.homeTeam} × {match.awayTeam}</span>
+              {channelsOf(match).length > 0 && (
+                <p className="text-ink-muted">القنوات: {channelsOf(match).join(" · ")}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       <p className="mt-2 min-h-4 text-[10px] text-ink-muted">{updatedAt ? `آخر تحديث ${updatedAt} · القاهرة` : "لا يوجد تحديث مسجل لهذا اليوم"}</p>
       <Link href="/matches" className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-sm font-bold text-lime hover:bg-surface">
         <CalendarIcon className="size-4" /> جميع المباريات
