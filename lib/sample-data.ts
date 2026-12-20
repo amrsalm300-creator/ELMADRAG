@@ -6,7 +6,7 @@ export const nav = [
   { label: "الانتقالات", href: "/transfers" },
   { label: "الدوريات", href: "/category/leagues" },
   { label: "التحليل", href: "/analysis" },
-  { label: "إحصائيات", href: "/statistics" },
+  { label: "التقييمات", href: "/ratings" },
   { label: "مقالات", href: "/articles" },
   { label: "فيديوهات", href: "/videos" },
   { label: "ألعاب أخرى", href: "/other-sports" },
