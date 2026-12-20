@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -9,7 +10,14 @@ import { getLatestPosts, getPublishedPreviews, getRecentFormMatches } from "@/sa
 import { arabicTeamName, matchTimeFormatter } from "@/lib/match-day";
 import { getLeague, leagueDefs, postsByLeague } from "@/lib/leagues";
 
-export const metadata: Metadata = { title: "الدوريات | المدرج" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const league = getLeague(slug);
+  return pageMetadata({
+    title: league ? `${league.label} | المدرج` : "الدوريات | المدرج",
+    path: `/leagues/${encodeURIComponent(slug)}`,
+  });
+}
 
 async function LeagueContents({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
