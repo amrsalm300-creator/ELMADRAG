@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? process.env.SANITY_PROJECT_ID ?? "rbs7if6x";
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? process.env.SANITY_DATASET ?? "production";
@@ -230,3 +231,13 @@ if (mutations.length > 0) {
   });
 }
 console.log(JSON.stringify({ mode: "synced", source: "ESPN Soccer Scoreboard", projectId, dataset, range: { start, end }, stored: docs.length, removedStale: current.filter((document) => !ids.has(document._id)).length, counts: summary }, null, 2));
+
+// تقييم اللاعبين جزء من نفس التشغيل: كل مباراة انتهت في النافذة بتاخد صفوف لاعبيها،
+// وإعادة التشغيل بتستبدل الصفوف بنفس المعرّف فمفيش جمع مزدوج.
+if (!process.argv.includes("--skip-ratings")) {
+  const ratings = spawnSync(process.execPath, ["scripts/sync-player-ratings.mjs", "--start", start, "--end", end], { stdio: "inherit", env: process.env });
+  if (ratings.status !== 0) {
+    console.log(JSON.stringify({ mode: "ratings-step", status: "failed", exit: ratings.status }));
+    process.exitCode = ratings.status ?? 1;
+  }
+}
