@@ -125,13 +125,13 @@ export const SITEMAP_QUERY = defineQuery(`{
 
 export const POSTS_PAGE_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)
-    && (!defined($category) || category->slug.current == $category)]
+    && (!defined($categories) || category->slug.current in $categories)]
     | order(publishedAt desc) [$start...$end] { ${postCard} }
 `);
 
 export const POSTS_PAGE_COUNT_QUERY = defineQuery(`
   count(*[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)
-    && (!defined($category) || category->slug.current == $category)])
+    && (!defined($categories) || category->slug.current in $categories)])
 `);
 
 export const MATCH_RATING_COUNT_QUERY = defineQuery(`

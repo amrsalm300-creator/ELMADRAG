@@ -174,11 +174,14 @@ export type SitemapData = {
 export const getSitemapData = () =>
   sanityFetchLatest<SitemapData>(SITEMAP_QUERY, {}, { posts: [], categories: [], teams: [], players: [], matches: [] });
 
-export const getPostsPage = (start: number, end: number, category: string | null = null) =>
-  sanityFetchLatest<PostCard[]>(POSTS_PAGE_QUERY, { start, end, category }, []);
+const categoryFilter = (categories: string | string[] | null) =>
+  categories === null ? null : Array.isArray(categories) ? categories : [categories];
 
-export const getPostsCount = (category: string | null = null) =>
-  sanityFetchLatest<number>(POSTS_PAGE_COUNT_QUERY, { category }, 0);
+export const getPostsPage = (start: number, end: number, categories: string | string[] | null = null) =>
+  sanityFetchLatest<PostCard[]>(POSTS_PAGE_QUERY, { start, end, categories: categoryFilter(categories) }, []);
+
+export const getPostsCount = (categories: string | string[] | null = null) =>
+  sanityFetchLatest<number>(POSTS_PAGE_COUNT_QUERY, { categories: categoryFilter(categories) }, 0);
 
 export const getMatchRatingCount = (matchId: string) =>
   sanityFetchLatest<number>(MATCH_RATING_COUNT_QUERY, { matchId }, 0);
