@@ -12,6 +12,9 @@
 import { normalizeKey, transliterateTeamName } from "@/lib/team-names";
 
 const CURATED: Record<string, string> = {
+  // الشباب
+  "dhari al anazi": "ضاري العنزي",
+  "mohammed al thani": "محمد الثاني",
   // الأهلي
   "achraf bencharki": "أشرف بن شرقي",
   "achraf dari": "أشرف داري",
