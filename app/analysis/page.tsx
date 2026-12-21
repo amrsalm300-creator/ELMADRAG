@@ -15,10 +15,11 @@ const PAGE_SIZE = 24;
 async function AnalysisList({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams;
   await connection();
-  const total = await getPostsCount("matches");
+  const ANALYSIS_CATEGORIES = ["matches", "analysis"];
+  const total = await getPostsCount(ANALYSIS_CATEGORIES);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = pageFromParam(pageParam, pageCount);
-  const posts = await getPostsPage((page - 1) * PAGE_SIZE, page * PAGE_SIZE, "matches");
+  const posts = await getPostsPage((page - 1) * PAGE_SIZE, page * PAGE_SIZE, ANALYSIS_CATEGORIES);
   const format = new Intl.NumberFormat("ar-EG");
   return <>
     <SectionTitle>التحليل</SectionTitle>
