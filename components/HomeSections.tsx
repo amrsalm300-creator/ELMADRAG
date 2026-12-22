@@ -4,6 +4,7 @@ import { Card, SectionTitle } from "./ui";
 import { TrophyIcon } from "./Icons";
 import { StandingsTable } from "./StandingsTable";
 import type { CategoryWithPosts, PostCard, PublishedStandings as PublishedStandingsData } from "@/sanity/lib/types";
+import { gridForCount, isFootballCategory, isSectionCategory, OTHER_SPORTS_HREF, OTHER_SPORTS_TITLE } from "@/lib/taxonomy";
 
 export function Standings({ data }: { data: PublishedStandingsData | null }) {
   if (!data) return null;
@@ -40,12 +41,21 @@ export function Standings({ data }: { data: PublishedStandingsData | null }) {
 
 export function HomeEditorial({ posts, categories }: { posts: PostCard[]; categories: CategoryWithPosts[] }) {
   const populatedCategories = categories.filter((category) => category.posts.length > 0);
-  if (posts.length === 0 && populatedCategories.length === 0) return null;
+  const footballCategories = populatedCategories.filter((category) => isSectionCategory(category.slug));
+  // كل رياضة غير الكورة بتتجمع في قسم واحد: «ألعاب أخرى».
+  const seen = new Set<string>();
+  const otherPosts = populatedCategories
+    .filter((category) => !isFootballCategory(category.slug))
+    .flatMap((category) => category.posts)
+    .filter((post) => (seen.has(post._id) ? false : (seen.add(post._id), true)))
+    .sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
+  if (posts.length === 0 && footballCategories.length === 0 && otherPosts.length === 0) return null;
 
   return (
     <div className="space-y-6">
-      {populatedCategories.map((category) => (
-        <section key={category._id} aria-labelledby={`home-category-${category.slug}`} className="space-y-3">
+      {footballCategories.map((category) => {
+        const cards = category.posts.slice(0, 3);
+        return <section key={category._id} aria-labelledby={`home-category-${category.slug}`} className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 id={`home-category-${category.slug}`} className="font-display text-2xl text-lime">
               {category.title}
@@ -54,19 +64,32 @@ export function HomeEditorial({ posts, categories }: { posts: PostCard[]; catego
               كل المقالات
             </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {category.posts.slice(0, 3).map((post) => <ArticleCard key={post._id} post={post} />)}
+          <div className={gridForCount(cards.length)}>
+            {cards.map((post) => <ArticleCard key={post._id} post={post} wide={cards.length === 1} />)}
+          </div>
+        </section>;
+      })}
+      {otherPosts.length > 0 && (
+        <section aria-labelledby="home-other-sports" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 id="home-other-sports" className="font-display text-2xl text-lime">{OTHER_SPORTS_TITLE}</h2>
+            <Link href={OTHER_SPORTS_HREF} className="text-sm font-bold text-lime hover:underline">كل المقالات</Link>
+          </div>
+          <div className={gridForCount(Math.min(otherPosts.length, 3))}>
+            {otherPosts.slice(0, 3).map((post) => (
+              <ArticleCard key={post._id} post={post} tag={{ title: OTHER_SPORTS_TITLE, href: OTHER_SPORTS_HREF }} wide={Math.min(otherPosts.length, 3) === 1} />
+            ))}
           </div>
         </section>
-      ))}
+      )}
       {posts.length > 0 && (
         <section aria-labelledby="home-latest-heading" className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 id="home-latest-heading" className="font-display text-2xl text-lime">أحدث المقالات</h2>
             <Link href="/articles" className="text-sm font-bold text-lime hover:underline">كل المقالات</Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {posts.map((post) => <ArticleCard key={post._id} post={post} />)}
+          <div className={gridForCount(posts.length)}>
+            {posts.map((post) => <ArticleCard key={post._id} post={post} wide={posts.length === 1} />)}
           </div>
         </section>
       )}

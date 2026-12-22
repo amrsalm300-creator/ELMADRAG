@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { ArticleCard } from "@/components/Articles";
-import { otherSports } from "@/lib/sample-data";
+import { gridForCount, isFootballCategory, OTHER_SPORTS_HREF, OTHER_SPORTS_TITLE } from "@/lib/taxonomy";
 import { getLatestPosts } from "@/sanity/lib/fetch";
 
 export const metadata: Metadata = pageMetadata({ title: "ألعاب أخرى | المدرج", description: "مقالات وأخبار التنس وكرة اليد والطائرة والسلة وغيرها.", path: "/other-sports" });
@@ -13,22 +13,15 @@ export const metadata: Metadata = pageMetadata({ title: "ألعاب أخرى | �
 async function OtherSportsContents() {
   await connection();
   const posts = await getLatestPosts(100);
+  // قسم واحد لكل الرياضات غير الكورة: مفيش عنوان لكل رياضة، ومفيش شبكة فاضية.
+  const other = posts.filter((post) => post.category && !isFootballCategory(post.category.slug));
   return <div className="space-y-4">
-    <p>كل رياضة ليها صفحة مقالات زي الكورة بالظبط: آخر الأخبار والتحليلات، من غير تصنيفات ولا جداول فاضية.</p>
-    <div className="space-y-5">
-      {otherSports.map((sport) => {
-        const sportPosts = posts.filter((post) => post.category?.slug === sport.slug);
-        return <section key={sport.slug} className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl text-lime"><Link href={`/other-sports/${sport.slug}`} className="hover:underline">{sport.label}</Link></h2>
-            <Link href={`/other-sports/${sport.slug}`} className="text-sm font-bold text-lime hover:underline">كل مقالات {sport.label}</Link>
-          </div>
-          {sportPosts.length
-            ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{sportPosts.slice(0, 3).map((post) => <ArticleCard key={post._id} post={post} />)}</div>
-            : <p className="rounded-lg border border-dashed border-line px-4 py-3 text-sm">لسه مفيش مقالات منشورة في {sport.label}.</p>}
-        </section>;
-      })}
-    </div>
+    <p>كل الرياضات غير كرة القدم في مكان واحد: التنس وكرة السلة واليد والطائرة وغيرها.</p>
+    {other.length
+      ? <div className={gridForCount(other.length > 3 ? 3 : other.length)}>
+          {other.map((post) => <ArticleCard key={post._id} post={post} tag={{ title: OTHER_SPORTS_TITLE, href: OTHER_SPORTS_HREF }} wide={other.length === 1} />)}
+        </div>
+      : <p className="rounded-xl border border-dashed border-line bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">لسه مفيش مقالات منشورة في ألعاب أخرى.</p>}
   </div>;
 }
 

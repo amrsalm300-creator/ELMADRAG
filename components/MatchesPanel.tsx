@@ -87,7 +87,7 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
     : "";
 
   return (
-    <aside className="flex h-full min-h-[320px] flex-col rounded-xl border border-line bg-surface-raised p-3 md:p-4" aria-label="مباريات اليوم والأمس وغدًا">
+    <aside className="flex h-full min-h-[320px] flex-col overflow-hidden rounded-xl border border-line bg-surface-raised p-3 md:p-4" aria-label="مباريات اليوم والأمس وغدًا">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-lg text-lime">
           <span aria-hidden="true" className="text-xl">⚽</span>{labels[day]}
@@ -108,7 +108,9 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
           </button>
         ))}
       </div>
-      <div className="min-h-[88px] flex-1">
+      {/* الجزء اللي بيتقلّص: لو البانل أطول من الهيرو بيفضل جوّه سكرول ومش بيزق الصفحة. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-[88px]">
         <AutoTicker items={items} day={day} />
       </div>
       {previews.length > 0 && (
@@ -126,6 +128,7 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
           ))}
         </div>
       )}
+      </div>
       <p className="mt-2 min-h-4 text-[10px] text-ink-muted">{updatedAt ? `آخر تحديث ${updatedAt} · القاهرة` : "لا يوجد تحديث مسجل لهذا اليوم"}</p>
       <Link href="/matches" className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-sm font-bold text-lime hover:bg-surface">
         <CalendarIcon className="size-4" /> جميع المباريات

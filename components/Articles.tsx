@@ -6,6 +6,7 @@ import type { Category, Post, PostCard } from "@/sanity/lib/types";
 import { ChevronLeft } from "./Icons";
 import { BidiSafeTitle } from "./BidiSafeTitle";
 import { Tag } from "./ui";
+import { FOOTBALL_HREF, FOOTBALL_TITLE, isSectionCategory, OTHER_SPORTS_HREF, OTHER_SPORTS_TITLE } from "@/lib/taxonomy";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
 
@@ -27,18 +28,22 @@ function Cover({ post, sizes, className }: { post: PostCard; sizes: string; clas
   );
 }
 
-export function ArticleCard({ post }: { post: PostCard }) {
+export function ArticleCard({ post, tag, wide = false }: { post: PostCard; tag?: { title: string; href: string }; wide?: boolean }) {
+  // تصنيف «مقالات» مبقاش قسم لوحده: بيظهر باسم كرة القدم جوه محتوى الكورة.
+  const label = tag ?? (post.category
+    ? (post.category.slug === "features" ? { title: FOOTBALL_TITLE, href: FOOTBALL_HREF } : { title: post.category.title, href: `/category/${post.category.slug}` })
+    : null);
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface-raised">
+    <article className={`group flex overflow-hidden rounded-xl border border-line bg-surface-raised ${wide ? "flex-col sm:flex-row" : "flex-col"}`}>
       {post.mainImage?.asset && (
-        <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true">
-          <Cover post={post} sizes="(min-width: 1024px) 360px, 100vw" className="aspect-video w-full" />
+        <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true" className={wide ? "sm:w-2/5 sm:shrink-0" : ""}>
+          <Cover post={post} sizes={wide ? "(min-width: 640px) 440px, 100vw" : "(min-width: 1024px) 360px, 100vw"} className="aspect-video w-full object-cover" />
         </Link>
       )}
       <div className="flex flex-1 flex-col items-start gap-2 p-4">
-        {post.category && (
-          <Link href={`/category/${post.category.slug}`}>
-            <Tag className="text-xs">{post.category.title}</Tag>
+        {label && (
+          <Link href={label.href}>
+            <Tag className="text-xs">{label.title}</Tag>
           </Link>
         )}
         <h3 className="text-lg font-bold leading-snug">
@@ -79,7 +84,7 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
       >
         الكل
       </Link>
-      {categories.map((c) => (
+      {categories.filter((c) => isSectionCategory(c.slug)).map((c) => (
         <Link
           key={c._id}
           href={`/category/${c.slug}`}
@@ -90,6 +95,13 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
           {typeof c.count === "number" && <span className="ms-1.5 text-xs opacity-70">({c.count})</span>}
         </Link>
       ))}
+          <Link
+        href={OTHER_SPORTS_HREF}
+        aria-current={active === "other-sports" ? "page" : undefined}
+        className={`${base} ${active === "other-sports" ? "bg-lime font-bold text-on-lime" : "hover:text-lime"}`}
+      >
+        {OTHER_SPORTS_TITLE}
+      </Link>
     </nav>
   );
 }
