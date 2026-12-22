@@ -18,4 +18,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const nextConfigWithRedirects: NextConfig = {
+  ...nextConfig,
+  async redirects() {
+    // مفيش صفحة لكل رياضة لوحدها: أي رابط قديم بيروح لقسم «ألعاب أخرى».
+    return [{ source: "/other-sports/:sport", destination: "/other-sports", permanent: true }];
+  },
+};
+
+export default nextConfigWithRedirects;
