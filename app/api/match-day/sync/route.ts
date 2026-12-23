@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createClient } from "next-sanity";
 import { apiVersion, dataset, isSanityConfigured, projectId } from "@/sanity/env";
+import batch from "@/content/posts.json";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -283,6 +284,46 @@ async function fetchDay(day: string) {
   return { html, events: json.events ?? [], boardUrl };
 }
 
+type BatchPost = {
+  slug: string;
+  title: string;
+  section?: string;
+  footballType?: string;
+  league?: string;
+  team?: string;
+  excerpt?: string;
+  publishedAt?: string;
+  author?: string;
+  body?: string[];
+};
+
+/** المقالات بتتكتب وتتراجع في content/posts.json، والرابط ده بينشرها بنفس المعرّف. */
+function postMutations(posts: BatchPost[], fallbackDate: string) {
+  return posts
+    .filter((post) => post.slug && post.title)
+    .map((post) => ({
+      createOrReplace: {
+        _id: `post-${post.slug}`,
+        _type: "post",
+        title: post.title,
+        slug: { _type: "slug", current: post.slug },
+        section: post.section ?? "football",
+        ...(post.footballType ? { footballType: post.footballType } : {}),
+        ...(post.league ? { league: post.league } : {}),
+        ...(post.team ? { team: post.team } : {}),
+        ...(post.excerpt ? { excerpt: post.excerpt } : {}),
+        ...(post.author ? { author: post.author } : {}),
+        publishedAt: post.publishedAt ?? fallbackDate,
+        body: (post.body ?? []).map((text) => ({
+          _type: "block",
+          style: "normal",
+          markDefs: [],
+          children: [{ _type: "span", marks: [], text }],
+        })),
+      },
+    }));
+}
+
 export async function GET() {
   const token = process.env.SANITY_API_TOKEN;
   if (!isSanityConfigured || !token) {
@@ -394,10 +435,17 @@ export async function GET() {
   }
 
   await client.mutate(mutations as never);
+
+  // دفعة المقالات المكتوبة في الريبو: نفس المعرّف لكل slug، فتحديث مش تكرار.
+  const posts = batch as BatchPost[];
+  const published = postMutations(posts, updatedAt);
+  if (published.length > 0) await client.mutate(published as never);
+
   revalidateTag("sanity", "max");
 
   return NextResponse.json({
     synced: true,
+    postsPublished: published.length,
     source: "ESPN Soccer Scoreboard (public)",
     range: { start, end },
     stored: documents.length,
