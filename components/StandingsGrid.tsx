@@ -41,13 +41,14 @@ function StandingsCard({ card, selected, onToggle }: { card: StandingsCardData; 
   const hasRows = card.rows.length > 0;
   return <div className={`h-full rounded-xl border p-3 transition-colors hover:border-lime ${selected ? "border-lime bg-surface" : "border-line bg-surface-raised"}`}>
     <button type="button" onClick={onToggle} aria-expanded={selected} aria-controls={panelId(card.key)} className="block w-full cursor-pointer text-start">
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 font-display text-base text-lime">
-          <span aria-hidden="true" className={`text-xs text-ink-muted transition-transform ${selected ? "rotate-180" : ""}`}>▾</span>
-          <LeagueLogo card={card} size={28} />
-          <span className="min-w-0 truncate">{card.name}</span>
+      {/* اسم الدوري في سطر لوحده وبيظهر كامل، والجولات وعدد الفرق في سطر تحته. */}
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className={`text-xs text-ink-muted transition-transform ${selected ? "rotate-180" : ""}`}>▾</span>
+        <LeagueLogo card={card} size={32} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-base leading-snug text-lime">{card.name}</span>
+          <span className="mt-0.5 block text-[11px] text-ink-muted">{hasRows ? `${roundLabel(card.rows) ?? "جدول جزئي"} · ${number.format(card.rows.length)} فريق` : "لا يوجد جدول"}</span>
         </span>
-        <span className="shrink-0 text-[10px] text-ink-muted">{hasRows ? `${roundLabel(card.rows) ?? "جدول جزئي"} · ${number.format(card.rows.length)} فريق` : "لا يوجد جدول"}</span>
       </span>
     </button>
   </div>;
