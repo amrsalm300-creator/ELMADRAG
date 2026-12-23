@@ -455,8 +455,10 @@ export async function GET() {
     const hasImage = new Set(withImage);
     for (const post of posts) {
       const id = `post-${post.slug}`;
-      if (hasImage.has(id)) continue;
-      const response = await fetch(`https://elmadrag.vercel.app/covers/${post.slug}.jpg`, { cache: "no-store" });
+      // لو المقال معرّف له كوفر بإصدار (cover)، بنرفعه كل مرة عشان الصورة تتحدث مع الخبر.
+      if (hasImage.has(id) && !post.cover) continue;
+      const coverFile = post.cover || `${post.slug}.jpg`;
+      const response = await fetch(`https://elmadrag.vercel.app/covers/${coverFile}`, { cache: "no-store" });
       if (!response.ok) continue;
       const buffer = Buffer.from(await response.arrayBuffer());
       const asset = await client.assets.upload("image", buffer, { filename: `${post.slug}.jpg` });
