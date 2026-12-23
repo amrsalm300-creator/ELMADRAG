@@ -447,11 +447,35 @@ export async function GET() {
   const published = postMutations(posts, updatedAt);
   if (published.length > 0) await client.mutate(published as never);
 
+  // كوفر لكل مقال: الصورة في public/covers/<slug>.jpg، بترفع لـSanity مرة واحدة وبتتربط بالـmainImage.
+  const coversAttached: string[] = [];
+  try {
+    const ids = posts.map((post) => `post-${post.slug}`);
+    const withImage = await client.fetch<string[]>(`*[_id in $ids && defined(mainImage.asset)]._id`, { ids });
+    const hasImage = new Set(withImage);
+    for (const post of posts) {
+      const id = `post-${post.slug}`;
+      if (hasImage.has(id)) continue;
+      const response = await fetch(`https://elmadrag.vercel.app/covers/${post.slug}.jpg`, { cache: "no-store" });
+      if (!response.ok) continue;
+      const buffer = Buffer.from(await response.arrayBuffer());
+      const asset = await client.assets.upload("image", buffer, { filename: `${post.slug}.jpg` });
+      await client
+        .patch(id)
+        .set({ mainImage: { _type: "image", asset: { _type: "reference", _ref: asset._id }, alt: post.title } })
+        .commit();
+      coversAttached.push(post.slug);
+    }
+  } catch {
+    // الكوفر مش أساسي: فشله مايوقفش نشر المقالات.
+  }
+
   revalidateTag("sanity", "max");
 
   return NextResponse.json({
     synced: true,
     postsPublished: published.length,
+    coversAttached: coversAttached.length,
     source: "ESPN Soccer Scoreboard (public)",
     range: { start, end },
     stored: documents.length,
