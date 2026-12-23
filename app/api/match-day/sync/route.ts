@@ -12,7 +12,6 @@ import { apiVersion, dataset, isSanityConfigured, projectId } from "@/sanity/env
  * هي نفسها اللي الموقع بيقرا منها (matchDay)، فالكارت وصفحة المباريات بتتحدث لوحدها.
  */
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const COMPETITION_NAMES: Record<string, string> = {
