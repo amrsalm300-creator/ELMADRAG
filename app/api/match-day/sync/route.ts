@@ -32,7 +32,71 @@ const COMPETITION_NAMES: Record<string, string> = {
   "UEFA Champions League": "دوري أبطال أوروبا",
   "UEFA Europa League": "الدوري الأوروبي",
   "Italian Supercoppa": "كأس السوبر الإيطالي",
+  "Greek Super League": "الدوري اليوناني",
+  "Scottish Premiership": "الدوري الإسكتلندي الممتاز",
+  "Scottish Championship": "دوري الدرجة الأولى الإسكتلندي",
+  "South African Premiership": "الدوري الجنوب أفريقي",
+  "Costa Rican Primera Division": "الدوري الكوستاريكي",
+  "Spanish LALIGA 2": "دوري الدرجة الثانية الإسباني",
+  "English League Championship": "دوري البطولة الإنجليزي",
+  "Portuguese Primeira Liga": "الدوري البرتغالي",
+  "Belgian Pro League": "الدوري البلجيكي",
+  "Indian Super League": "الدوري الهندي",
+  "AFC Champions League Elite": "دوري أبطال آسيا للنخبة",
 };
+
+/**
+ * الدوري المصري مش موجود في ESPN، فبنقراه من TheSportsDB (مفتاح اختبار عام مجاني).
+ * النسخة المجانية بترجّع عدد محدود من الماتشات لكل نداء، فبناخد اللي متاح بس
+ * وما بنخترعش أي حاجة ناقصة.
+ */
+const TSDB_KEY = "123";
+const TSDB_LEAGUES: { id: string; name: string }[] = [
+  { id: "4829", name: "الدوري المصري الممتاز" },
+  { id: "5185", name: "كأس الرابطة المصرية" },
+];
+
+type TsdbEvent = {
+  idEvent?: string;
+  strTimestamp?: string;
+  strHomeTeam?: string;
+  strAwayTeam?: string;
+  intHomeScore?: string | null;
+  intAwayScore?: string | null;
+};
+
+async function fetchTsdb(path: string): Promise<TsdbEvent[]> {
+  const response = await fetch(`https://www.thesportsdb.com/api/v1/json/${TSDB_KEY}/${path}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`TheSportsDB ${response.status} ${path}`);
+  const json = (await response.json()) as { events?: TsdbEvent[] | null };
+  return json.events ?? [];
+}
+
+function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[], updatedAt: string): MatchDoc[] {
+  const documents: MatchDoc[] = [];
+  for (const event of events) {
+    if (!event.idEvent || !event.strTimestamp || !event.strHomeTeam || !event.strAwayTeam) continue;
+    const kickoffAt = event.strTimestamp.endsWith("Z") ? event.strTimestamp : `${event.strTimestamp}Z`;
+    const home = event.intHomeScore === null || event.intHomeScore === undefined ? undefined : Number(event.intHomeScore);
+    const away = event.intAwayScore === null || event.intAwayScore === undefined ? undefined : Number(event.intAwayScore);
+    const finished = home !== undefined && away !== undefined && Number.isFinite(home) && Number.isFinite(away);
+    documents.push({
+      _id: `tsdb-match-${event.idEvent}`,
+      _type: "matchDay",
+      providerEventId: `tsdb-${event.idEvent}`,
+      matchDate: cairoDate(kickoffAt),
+      competition: leagueName,
+      homeTeam: event.strHomeTeam,
+      awayTeam: event.strAwayTeam,
+      kickoffAt,
+      status: finished ? "finished" : "scheduled",
+      ...(finished ? { homeScore: home, awayScore: away } : {}),
+      providerUpdatedAt: updatedAt,
+      sourceUrl: `https://www.thesportsdb.com/league/${leagueId}`,
+    });
+  }
+  return documents;
+}
 
 /** المسابقات اللي الموقع بيعتمدها، ومعاها بطولات كبار تانية بتلعب في نفس الأيام. */
 const SUPPORTED =
@@ -232,6 +296,21 @@ export async function GET() {
       label.failed = error instanceof Error ? error.message : "unknown";
     }
     days.push(label);
+  }
+
+  // الدوري المصري من TheSportsDB: القادم + آخر النتايج.
+  for (const league of TSDB_LEAGUES) {
+    for (const path of [`eventsnextleague.php?id=${league.id}`, `eventspastleague.php?id=${league.id}`]) {
+      try {
+        const events = await fetchTsdb(path);
+        for (const document of tsdbDocuments(league.id, league.name, events, updatedAt)) {
+          if (document.matchDate < start || document.matchDate > end) continue;
+          byId.set(document.providerEventId, document);
+        }
+      } catch {
+        // مصدر مساعد: فشله مايوقفش المزامنة الأساسية.
+      }
+    }
   }
 
   const documents = [...byId.values()].sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
