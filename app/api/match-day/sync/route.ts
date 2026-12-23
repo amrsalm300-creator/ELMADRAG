@@ -10,6 +10,8 @@ import { apiVersion, dataset, isSanityConfigured, projectId } from "@/sanity/env
  *   GET /api/match-day/sync
  * النافذة: من إمبارح لحد 7 أيام قدام بتوقيت القاهرة، والمستندات اللي بتتكتب
  * هي نفسها اللي الموقع بيقرا منها (matchDay)، فالكارت وصفحة المباريات بتتحدث لوحدها.
+ *
+ * المصدر التاني (الدوري المصري) هيتضاف هنا: TheSportsDB (مفتاح اختبار عام) — لسه.
  */
 
 export const maxDuration = 60;
