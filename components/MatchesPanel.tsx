@@ -56,7 +56,8 @@ function AutoTicker({ items, day }: { items: MatchDayItem[]; day: DayKey }) {
   // القايمة بتملى المساحة كلها: بنكرر المباريات لحد ما اللفة الواحدة تبقى أطول من أي ارتفاع للوحة،
   // فمايبانش فراغ تحت آخر مباراة.
   const rowHeight = 60;
-  const repeats = Math.max(1, Math.ceil(MIN_LOOP_ROWS / items.length));
+  // لو الماتشات قليلة، القايمة بتتعرض مرة واحدة: التكرار بيوهم القارئ إن فيه ماتشات أكتر.
+  const repeats = items.length <= 4 ? 1 : Math.max(1, Math.ceil(MIN_LOOP_ROWS / items.length));
   const loop = Array.from({ length: repeats }, () => items).flat();
   return (
     <div className="match-ticker-viewport absolute inset-0 overflow-hidden rounded-lg" aria-label={`${labels[day]}، قائمة تتحرك تلقائيًا`}>
