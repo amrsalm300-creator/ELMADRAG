@@ -51,8 +51,9 @@ const COMPETITION_NAMES: Record<string, string> = {
  * وما بنخترعش أي حاجة ناقصة.
  */
 const TSDB_KEY = "123";
-const TSDB_LEAGUES: { id: string; name: string }[] = [
-  { id: "4829", name: "الدوري المصري الممتاز" },
+const TSDB_LEAGUES: { id: string; name: string; rounds?: number[] }[] = [
+  // الجولات ١٢ و١٣ بتغطي نافذة المزامنة (٢٢–٣٠ ديسمبر) ونتايج النهاردة كمان.
+  { id: "4829", name: "الدوري المصري الممتاز", rounds: [12, 13] },
   { id: "5185", name: "كأس الرابطة المصرية" },
 ];
 
@@ -300,7 +301,12 @@ export async function GET() {
 
   // الدوري المصري من TheSportsDB: القادم + آخر النتايج.
   for (const league of TSDB_LEAGUES) {
-    for (const path of [`eventsnextleague.php?id=${league.id}`, `eventspastleague.php?id=${league.id}`]) {
+    const paths = [
+      `eventsnextleague.php?id=${league.id}`,
+      `eventspastleague.php?id=${league.id}`,
+      ...(league.rounds ?? []).map((round) => `eventsround.php?id=${league.id}&r=${round}&s=2026-2027`),
+    ];
+    for (const path of paths) {
       try {
         const events = await fetchTsdb(path);
         for (const document of tsdbDocuments(league.id, league.name, events, updatedAt)) {
