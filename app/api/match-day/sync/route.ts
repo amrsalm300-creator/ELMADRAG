@@ -43,6 +43,8 @@ const COMPETITION_NAMES: Record<string, string> = {
   "Belgian Pro League": "الدوري البلجيكي",
   "Indian Super League": "الدوري الهندي",
   "AFC Champions League Elite": "دوري أبطال آسيا للنخبة",
+  "MLS": "الدوري الأمريكي",
+  "Major League Soccer": "الدوري الأمريكي",
 };
 
 /**
@@ -102,6 +104,32 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
 /** المسابقات اللي الموقع بيعتمدها، ومعاها بطولات كبار تانية بتلعب في نفس الأيام. */
 const SUPPORTED =
   /Premier League|LALIGA|Bundesliga|Serie A|Ligue 1|Saudi Pro League|Super Lig|Egypt|Brazil|Argentina|CAF|UEFA|Champions League|Europa League|Copa|Coupe|Cup|Supercoppa|Intercontinental|Eredivisie|Primeira Liga|Pro League|Super League|Championship|Premiership|Primera Division|Liga MX|MLS/i;
+
+/**
+ * الدوريات اللي تظهر في كارت المباريات، بالترتيب اللي عمرو طلبه.
+ * أي مسابقة برّه القايمة دي مش بتظهر، إلا لو اليوم كله مفيهوش ولا ماتش منها.
+ */
+const WHITELIST = [
+  "الدوري المصري الممتاز",
+  "كأس الرابطة المصرية",
+  "الدوري الإنجليزي الممتاز",
+  "الدوري الإسباني",
+  "الدوري الإيطالي",
+  "الدوري الألماني",
+  "الدوري الفرنسي",
+  "دوري أبطال أوروبا",
+  "الدوري الأوروبي",
+  "كأس السوبر الإيطالي",
+  "الدوري التركي الممتاز",
+  "الدوري السعودي",
+  "الدوري البرازيلي الممتاز",
+  "الدوري الأرجنتيني",
+  "الدوري الأمريكي",
+  "دوري أبطال أفريقيا",
+  "كأس الكونفدرالية الأفريقية",
+];
+const WHITELIST_SET = new Set(WHITELIST);
+const isWhitelisted = (competition: string) => WHITELIST_SET.has(competition);
 
 /** مباريات ودية أو فرق صغيرة: مش مكانها في كارت مواعيد المباريات. */
 const EXCLUDED = /Club Friendly|Friendly|Reserve|Youth|U19|U21|U23|Women|Feminine|Academy/i;
@@ -319,7 +347,15 @@ export async function GET() {
     }
   }
 
-  const documents = [...byId.values()].sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
+  // القايمة البيضاء: كل يوم بياخد مبارياته من الدوريات المعتمدة بس،
+  // ولو اليوم مفيهوش ولا ماتش منها بنعرض اللي موجود بدل ما اليوم يبقى فاضي.
+  const allDocuments = [...byId.values()];
+  const daysWithWhitelist = new Set(
+    allDocuments.filter((document) => isWhitelisted(document.competition)).map((document) => document.matchDate),
+  );
+  const documents = allDocuments
+    .filter((document) => isWhitelisted(document.competition) || !daysWithWhitelist.has(document.matchDate))
+    .sort((a, b) => a.kickoffAt.localeCompare(b.kickoffAt));
   if (documents.length === 0) {
     return NextResponse.json({ synced: false, reason: "no-fixtures-from-source", range: { start, end }, days }, { status: 502 });
   }
