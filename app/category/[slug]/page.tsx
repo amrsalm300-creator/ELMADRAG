@@ -34,7 +34,7 @@ export default async function CategoryPage({ params }: PageProps<"/category/[slu
       <SiteHeader active="/articles" />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 pb-10">
         <div>
-          <SectionTitle>{category.title}</SectionTitle>
+          <SectionTitle as="h1">{category.title}</SectionTitle>
           {category.description && <p className="mt-2 text-ink-muted">{category.description}</p>}
         </div>
         <CategoryNav categories={categories} active={category.slug} />

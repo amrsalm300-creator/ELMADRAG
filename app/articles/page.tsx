@@ -9,7 +9,7 @@ import { FootballNav } from "@/components/FootballNav";
 import { KindArticles } from "@/components/KindArticles";
 import { footballTypeTitle, isFootballType, leagueTitle, teamTitle } from "@/lib/taxonomy";
 
-export const metadata: Metadata = pageMetadata({ title: "أخبار الكرة | المدرج", path: "/articles" });
+export const metadata: Metadata = pageMetadata({ title: "أخبار الكرة | المدرج", description: "آخر أخبار الكورة المصرية والعربية والعالمية أول بأول: الأهلي والزمالك والمنتخب والدوريات الكبرى، من مكان المشجع.", path: "/articles" });
 
 type Params = { page?: string; type?: string; team?: string; league?: string };
 

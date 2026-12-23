@@ -55,7 +55,8 @@ function StandingsCard({ card, selected, onToggle }: { card: StandingsCardData; 
 }
 
 function StandingsPanel({ card }: { card: StandingsCardData }) {
-  const cell = "px-3 py-2";
+  // على الموبايل بنخفي الفوز والتعادل والخسارة ونقلل المسافات، علشان عمود النقاط يبان من غير سحب.
+  const cell = "px-1.5 py-2 sm:px-3";
   return <div id={panelId(card.key)} role="region" aria-label={`ترتيب ${card.name}`} className="rounded-xl border border-lime bg-surface p-4">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <LeagueLogo card={card} size={40} />
@@ -63,15 +64,15 @@ function StandingsPanel({ card }: { card: StandingsCardData }) {
       {roundLabel(card.rows) && <span className="text-xs font-bold text-ink">{roundLabel(card.rows)}</span>}
     </div>
     {card.rows.length > 0 ? <div className="mt-2 overflow-x-auto">
-      <table className="w-full min-w-[420px] text-sm">
+      <table className="w-full text-sm sm:min-w-[420px]">
         <caption className="sr-only">ترتيب {card.name}</caption>
         <thead><tr className="border-b border-line text-ink-muted">
           <th scope="col" className={`${cell} text-start`}>#</th>
           <th scope="col" className={`${cell} text-start`}>الفريق</th>
           <th scope="col" className={`${cell} text-end`}>لعب</th>
-          <th scope="col" className={`${cell} text-end`}>ف</th>
-          <th scope="col" className={`${cell} text-end`}>ت</th>
-          <th scope="col" className={`${cell} text-end`}>خ</th>
+          <th scope="col" className={`${cell} hidden text-end sm:table-cell`}>ف</th>
+          <th scope="col" className={`${cell} hidden text-end sm:table-cell`}>ت</th>
+          <th scope="col" className={`${cell} hidden text-end sm:table-cell`}>خ</th>
           <th scope="col" className={`${cell} text-end`}>+/-</th>
           <th scope="col" className={`${cell} text-end`}>نقاط</th>
         </tr></thead>
@@ -79,9 +80,9 @@ function StandingsPanel({ card }: { card: StandingsCardData }) {
           <td className={`${cell} tabular-nums`}>{number.format(row.position ?? index + 1)}</td>
           <td className={`${cell} font-bold`}>{row.team}</td>
           <td className={`${cell} text-end tabular-nums`}>{number.format(row.played ?? 0)}</td>
-          <td className={`${cell} text-end tabular-nums`}>{number.format(row.won ?? 0)}</td>
-          <td className={`${cell} text-end tabular-nums`}>{number.format(row.drawn ?? 0)}</td>
-          <td className={`${cell} text-end tabular-nums`}>{number.format(row.lost ?? 0)}</td>
+          <td className={`${cell} hidden text-end tabular-nums sm:table-cell`}>{number.format(row.won ?? 0)}</td>
+          <td className={`${cell} hidden text-end tabular-nums sm:table-cell`}>{number.format(row.drawn ?? 0)}</td>
+          <td className={`${cell} hidden text-end tabular-nums sm:table-cell`}>{number.format(row.lost ?? 0)}</td>
           <td className={`${cell} text-end tabular-nums`}>{number.format((row.goalsFor ?? 0) - (row.goalsAgainst ?? 0))}</td>
           <td className={`${cell} text-end font-bold text-lime tabular-nums`}>{number.format(row.points ?? 0)}</td>
         </tr>)}</tbody>

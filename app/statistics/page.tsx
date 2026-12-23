@@ -5,7 +5,11 @@ import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
 import { getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = pageMetadata({ title: "الإحصائيات | المدرج", description: "إحصائيات المباريات وتقييم اللاعبين والفرق.", path: "/statistics" });
+export async function generateMetadata(): Promise<Metadata> {
+  const records = await getSeasonPlayerRatings();
+  // من غير بيانات موسم الصفحة مجرد روابط، فمش بنأرشفها لحد ما البيانات تتنشر.
+  return pageMetadata({ title: "الإحصائيات | المدرج", description: "إحصائيات المباريات وتقييم اللاعبين والفرق.", path: "/statistics", noindex: records.length === 0 });
+}
 
 async function StatisticsContents() {
   const records = await getSeasonPlayerRatings();

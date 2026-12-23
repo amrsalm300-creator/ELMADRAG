@@ -13,9 +13,15 @@ import { getLeague, leagueDefs, postsByLeague } from "@/lib/leagues";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const league = getLeague(slug);
+  if (!league) return pageMetadata({ title: "الدوريات | المدرج", path: `/leagues/${encodeURIComponent(slug)}`, noindex: true });
+  const [posts, recent, previews] = await Promise.all([getLatestPosts(100), getRecentFormMatches(), getPublishedPreviews(30)]);
+  // صفحة دوري لسه مفيهاش محتوى: بتفضل متاحة للزوار بس مش بتتأرشف لحد ما يتنشر فيها حاجة.
+  const empty = !(postsByLeague(posts, recent.matches).get(league.slug)?.length) && !previews.some((match) => league.competitions.includes(match.competition));
   return pageMetadata({
-    title: league ? `${league.label} | المدرج` : "الدوريات | المدرج",
-    path: `/leagues/${encodeURIComponent(slug)}`,
+    title: `${league.label}: الأخبار والمباريات | المدرج`,
+    description: `أخبار ${league.label} ومقالاته ونتايج مبارياته الأخيرة ومعاينات الماتشات الجاية على المدرج.`,
+    path: `/leagues/${encodeURIComponent(league.slug)}`,
+    noindex: empty,
   });
 }
 
@@ -29,7 +35,7 @@ async function LeagueContents({ params }: { params: Promise<{ slug: string }> })
   const leaguePreviews = previews.filter((match) => league.competitions.includes(match.competition)).slice(0, 6);
 
   return <div className="space-y-5">
-    <h2 className="font-display text-2xl text-lime">{league.label}</h2>
+    <h1 className="font-display text-3xl text-lime">{league.label}</h1>
     <nav aria-label="الدوريات" className="flex flex-wrap gap-2 text-sm">
       {leagueDefs.map((item) => <Link key={item.slug} href={`/leagues/${item.slug}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item.slug === league.slug ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item.label}</Link>)}
     </nav>
@@ -47,7 +53,7 @@ async function LeagueContents({ params }: { params: Promise<{ slug: string }> })
 }
 
 export default function LeaguePage({ params }: { params: Promise<{ slug: string }> }) {
-  return <ContentPage title="الدوريات" active="/leagues">
+  return <ContentPage title="الدوريات" active="/leagues" eyebrow>
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل مقالات الدوري...</p>}><LeagueContents params={params} /></Suspense>
   </ContentPage>;
 }

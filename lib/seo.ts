@@ -15,7 +15,34 @@ type SeoInput = {
  * بيانات الصفحة للمحركات وللمشاركة: canonical و og:url وبيانات تويتر،
  * وكلها بتبني على SITE_URL من مكان واحد، فالانتقال لدومين جديد مش بيحتاج تعديل صفحات.
  */
-export function pageMetadata({ title, description, path, image, type = "website", noindex = false }: SeoInput): Metadata {
+const SUFFIX = " | المدرج";
+/** جوجل بيقص العنوان بعد حوالي ٦٠–٦٥ حرف، والوصف بعد حوالي ١٦٠. */
+const TITLE_MAX = 65;
+const DESCRIPTION_MAX = 160;
+
+function clip(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s،,:·|–-]+$/u, "")}…`;
+}
+
+/** لو العنوان طويل بنشيل " | المدرج" الأول، ولو لسه طويل بنقصه عند آخر كلمة. */
+export function seoTitle(title: string) {
+  if (title.length <= TITLE_MAX) return title;
+  const bare = title.endsWith(SUFFIX) ? title.slice(0, -SUFFIX.length) : title;
+  return clip(bare, TITLE_MAX);
+}
+
+export function seoDescription(text: string) {
+  return clip(text.replace(/\s+/gu, " ").trim(), DESCRIPTION_MAX);
+}
+
+export function pageMetadata({ title: rawTitle, description: rawDescription, path, image, type = "website", noindex = false }: SeoInput): Metadata {
+  const title = seoTitle(rawTitle);
+  const bare = rawTitle.endsWith(SUFFIX) ? rawTitle.slice(0, -SUFFIX.length) : rawTitle;
+  // كل صفحة لازم يبقى ليها وصف؛ لو الصفحة ماادتش وصف بنكتب وصف عام من عنوانها.
+  const description = seoDescription(rawDescription?.trim() || `${bare} على المدرج: أخبار الكورة ونتايج الماتشات والتقييمات والتحليلات من مكان المشجع.`);
   const url = absoluteUrl(path);
   const images = image ? [{ url: image, alt: title }] : [DEFAULT_OG_IMAGE];
   return {

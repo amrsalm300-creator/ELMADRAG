@@ -6,6 +6,7 @@ const postCard = /* groq */ `
   "slug": slug.current,
   excerpt,
   publishedAt,
+  _updatedAt,
   author,
   mainImage,
   "category": category->{ title, "slug": slug.current },
@@ -130,7 +131,7 @@ export const MATCH_DAYS_IN_MONTH_QUERY = defineQuery(`
 
 export const SITEMAP_QUERY = defineQuery(`{
   "posts": *[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc) { "slug": slug.current, "_updatedAt": _updatedAt },
-  "categories": *[_type == "category" && defined(slug.current)] { "slug": slug.current },
+  "categories": *[_type == "category" && defined(slug.current) && count(*[_type == "post" && publishedAt <= now() && references(^._id)]) > 0] { "slug": slug.current },
   "teams": array::unique(*[_type == "playerMatch"].team),
   "players": array::unique(*[_type == "playerMatch"].playerId),
   "matches": *[_type == "matchDay" && defined(providerEventId)].providerEventId,

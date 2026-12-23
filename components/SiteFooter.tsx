@@ -1,13 +1,14 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { ArrowUpIcon } from "./Icons";
+import { ArrowUpIcon, FacebookIcon } from "./Icons";
+import { SITE } from "@/lib/site";
 import { nav } from "@/lib/sample-data";
 
 async function getCopyrightYear() {
   "use cache";
   cacheLife("days");
-  return new Intl.NumberFormat("ar-EG").format(new Date().getFullYear());
+  return new Intl.NumberFormat("ar-EG", { useGrouping: false }).format(new Date().getFullYear());
 }
 
 export async function SiteFooter() {
@@ -44,6 +45,13 @@ export async function SiteFooter() {
             <li><Link href="/terms" className="hover:text-ink">شروط الاستخدام</Link></li>
             <li><Link href="/contact" className="hover:text-ink">التواصل</Link></li>
           </ul>
+          {SITE.social.length > 0 && <ul className="mt-4 flex gap-2" aria-label="حساباتنا">
+            {SITE.social.map((item) => <li key={item.href}>
+              <a href={item.href} target="_blank" rel="noopener" aria-label={`المدرج على ${item.label}`} className="grid size-10 place-items-center rounded-lg border border-line text-ink-muted hover:border-lime hover:text-lime">
+                <FacebookIcon className="size-5" />
+              </a>
+            </li>)}
+          </ul>}
         </div>
       </div>
       <div className="border-t border-line">

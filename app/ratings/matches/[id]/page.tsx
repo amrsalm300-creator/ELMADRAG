@@ -12,7 +12,13 @@ import { getMatchByProviderId, getPlayerMatchesByMatch } from "@/sanity/lib/fetc
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  return pageMetadata({ title: "تقييم لاعبي المباراة | المدرج", path: `/ratings/matches/${id}` });
+  const match = await getMatchByProviderId(id);
+  return pageMetadata({
+    title: match ? `تقييم لاعبي ${match.homeTeam} و${match.awayTeam} | المدرج` : "تقييم لاعبي المباراة | المدرج",
+    description: match ? `تقييم كل لاعب في مباراة ${match.homeTeam} و${match.awayTeam} (${match.competition})، وإجماليه التراكمي في الموسم بطريقة حساب منشورة.` : undefined,
+    path: `/ratings/matches/${id}`,
+    noindex: !match,
+  });
 }
 
 type Side = { team: string; rows: ReturnType<typeof withRunningTotals>; best?: ReturnType<typeof withRunningTotals>[number] };
@@ -45,6 +51,7 @@ async function MatchRatings({ params }: { params: Promise<{ id: string }> }) {
 
   if (!rows.length) {
     return <div className="space-y-3">
+      <h1 className="font-display text-2xl text-lime">تقييم لاعبي المباراة</h1>
       <p className="rounded-xl border border-dashed border-line p-5">مفيش تقييمات مسجلة للمباراة دي.</p>
       <Link href="/ratings" className="font-bold text-lime hover:underline">كل التقييمات</Link>
     </div>;
@@ -52,7 +59,7 @@ async function MatchRatings({ params }: { params: Promise<{ id: string }> }) {
 
   return <div className="space-y-4">
     <header className="space-y-1">
-      <h2 className="font-display text-2xl text-lime">تقييم لاعبي {home} و{away}: {scoreline}</h2>
+      <h1 className="font-display text-2xl text-lime">تقييم لاعبي {home} و{away}: {scoreline}</h1>
       <p className="text-sm text-ink-muted">{rows[0]?.competition ? arabicTeamName(rows[0].competition) : ""}{matchDate ? ` · ${dates.format(new Date(`${matchDate}T12:00:00.000Z`))}` : ""} · إصدار الصيغة {formulaVersion} · المصدر: ESPN</p>
       {!complete ? <p className="rounded-lg border border-dashed border-line p-2 text-xs">التقييمات لسه مش كاملة على الفريقين، والصفحة دي بتتعرض للمراجعة بس.</p> : null}
     </header>
@@ -84,7 +91,7 @@ async function MatchRatings({ params }: { params: Promise<{ id: string }> }) {
 }
 
 export default function MatchRatingsPage({ params }: { params: Promise<{ id: string }> }) {
-  return <ContentPage title="التقييمات" active="/statistics">
+  return <ContentPage title="التقييمات" active="/statistics" eyebrow>
     <div className="space-y-5">
       <RatingsNav active="/ratings" />
       <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقييمات المباراة...</p>}><MatchRatings params={params} /></Suspense>

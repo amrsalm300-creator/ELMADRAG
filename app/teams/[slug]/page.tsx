@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
 import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
@@ -13,8 +14,15 @@ import { getLatestPosts, getAllPlayerMatches, getRecentFormMatches, getSeasonPla
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
-  return pageMetadata({ title: "تقييم الفريق | المدرج", path: `/teams/${encodeURIComponent(slug)}` });
+  const { slug: routeSlug } = await params;
+  const slug = decodeRouteSlug(routeSlug);
+  // الـ slug معمول من اسم الفريق بالعربي والمسافات شرط، فبنرجّعه اسم مقروء.
+  const name = BIG_TEAMS.find((item) => arabicSlug(item.title) === slug)?.title ?? slug.replace(/-/gu, " ");
+  return pageMetadata({
+    title: `${name}: الفورمة وتقييم اللاعبين ${CURRENT_SEASON} | المدرج`,
+    description: `صفحة ${name} على المدرج: فورمة آخر المباريات ونتايجها، وتقييمات لاعبي ${name} التراكمية في موسم ${CURRENT_SEASON}، وآخر التحليلات.`,
+    path: `/teams/${encodeURIComponent(slug)}`,
+  });
 }
 
 async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
@@ -44,15 +52,11 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
   const dateRange = `${dates.format(new Date(`${recent.start}T12:00:00.000Z`))} – ${dates.format(new Date(`${recent.end}T12:00:00.000Z`))}`;
 
-  if (!team) {
-    return <div className="space-y-4">
-      <p className="rounded-xl border border-dashed border-line p-5">مفيش بيانات مسجلة لهذا الفريق في نافذة المباريات الحالية. ممكن يكون الرابط قديم أو الفريق مش ضمن الدوريات المعروضة دلوقتي.</p>
-      <Link className="font-bold text-lime hover:underline" href="/ratings">كل تقييمات الفورمة</Link>
-    </div>;
-  }
+  // فريق مالوش أي بيانات: صفحة 404 (والـ proxy بيرجّع الحالة 404 قبلها في الغالب).
+  if (!team) notFound();
 
   return <div className="space-y-6">
-    <h2 className="font-display text-xl text-lime">{team}</h2>
+    <h1 className="font-display text-3xl text-lime">{team}</h1>
     {rating ? <section className="space-y-4 rounded-xl border border-line bg-surface-raised p-4">
       <h3 className="font-display text-xl text-ink">فورمة آخر ثلاثة أيام · {dateRange}</h3>
       <p>الدرجة {format.format(rating.score)} من ١٠٠. الصيغة: ١٠٠ × (٣ × الفوز + التعادل) ÷ (٣ × عدد المباريات المكتملة).</p>
@@ -116,7 +120,7 @@ async function TeamArticles({ params }: { params: Promise<{ slug: string }> }) {
 }
 
 export default function TeamPage({ params }: { params: Promise<{ slug: string }> }) {
-  return <ContentPage title="صفحة الفريق" active="/statistics">
+  return <ContentPage title="صفحة الفريق" active="/statistics" eyebrow>
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل بيانات الفريق...</p>}><TeamDetails params={params} /></Suspense>
     <Suspense fallback={null}><TeamArticles params={params} /></Suspense>
   </ContentPage>;

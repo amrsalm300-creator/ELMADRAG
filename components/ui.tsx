@@ -25,12 +25,13 @@ export function Tag({ children, className = "" }: { children: ReactNode; classNa
   );
 }
 
-export function SectionTitle({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+/** as="h1" لعنوان الصفحة الرئيسي (مرة واحدة في الصفحة)، والباقي h2. */
+export function SectionTitle({ icon, children, as: Tag = "h2" }: { icon?: ReactNode; children: ReactNode; as?: "h1" | "h2" }) {
   return (
-    <h2 className="flex items-center gap-2 font-display text-2xl leading-none text-lime">
+    <Tag className="flex items-center gap-2 font-display text-2xl leading-none text-lime">
       {icon}
       {children}
-    </h2>
+    </Tag>
   );
 }
 

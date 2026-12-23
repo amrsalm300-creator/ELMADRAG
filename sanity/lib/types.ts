@@ -41,6 +41,7 @@ export type PostCard = {
   slug: string;
   excerpt?: string;
   publishedAt: string;
+  _updatedAt?: string;
   author?: string;
   mainImage?: SanityImage;
   category?: CategoryRef;

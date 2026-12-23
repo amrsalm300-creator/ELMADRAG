@@ -32,7 +32,9 @@ export const SITE = {
   /** بريد التواصل الرسمي، مثلًا "contact@example.com". فاضي = مش معتمد لسه. */
   contactEmail: "",
   /** حسابات التواصل الاجتماعي الرسمية بس. */
-  social: [] as { label: string; href: string }[],
+  social: [
+    { label: "فيسبوك", href: "https://www.facebook.com/profile.php?id=61597744352268" },
+  ] as { label: string; href: string }[],
   /** تاريخ آخر مراجعة لصفحات الخصوصية والشروط. */
   legalUpdatedAt: "2026-12-22",
 };

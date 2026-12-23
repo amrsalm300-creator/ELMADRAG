@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleGrid, ArticleView } from "@/components/Articles";
 import { SectionTitle } from "@/components/ui";
 import { ViewTracker } from "@/components/ViewTracker";
+import { JsonLd, articleJsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
 import { postSideItem, SidePostList, WithSidebars } from "@/components/SidePostList";
 import { getLatestPosts, getPost, getPostSlugs } from "@/sanity/lib/fetch";
 import { classifyPost, filterByKind, FOOTBALL_TYPES, type FootballType } from "@/lib/taxonomy";
@@ -72,8 +73,22 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
   const post = await getPost(slug);
   if (!post) notFound();
 
+  const path = `/articles/${encodeURIComponent(post.slug)}`;
   return (
     <>
+      <JsonLd data={[
+        articleJsonLd({
+          title: post.title,
+          description: post.excerpt,
+          path,
+          image: post.mainImage?.asset ? urlFor(post.mainImage).width(1200).height(675).url() : undefined,
+          publishedAt: post.publishedAt,
+          updatedAt: post._updatedAt,
+          author: post.author,
+          section: post.category?.title,
+        }),
+        breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "الأخبار", path: "/articles" }, { name: post.title, path }]),
+      ]} />
       <ViewTracker postId={post._id} />
       <WithSidebars
         right={<Suspense fallback={null}><SideLatest current={post} /></Suspense>}

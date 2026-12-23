@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, articleJsonLd, matchJsonLd } from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import Image from "next/image";
@@ -63,7 +64,13 @@ async function PreviewArticle({ params }: { params: Promise<{ slug: string }> })
   const kickoff = `${fullDate.format(new Date(match.kickoffAt))} · ${matchTimeFormatter.format(new Date(match.kickoffAt))} بتوقيت القاهرة`;
   const channels = (match.previewChannels ?? []).filter((entry) => entry.channel || entry.commentator);
 
+  const path = `/matches/${encodeURIComponent(match.providerEventId)}/preview`;
+  const image = match.previewImage?.asset ? urlFor(match.previewImage).width(1200).height(630).url() : undefined;
   return <article className="mx-auto max-w-3xl space-y-6">
+    <JsonLd data={[
+      articleJsonLd({ title: match.previewTitle, description: `${match.homeTeam} × ${match.awayTeam} · ${match.competition} · ${kickoff}`, path, image, publishedAt: match.providerUpdatedAt ?? match.kickoffAt, section: "مواعيد المباريات" }),
+      matchJsonLd({ path, competition: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoffAt: match.kickoffAt, status: match.status, image }),
+    ]} />
     <nav aria-label="مسار الصفحة" className="flex flex-wrap items-center gap-1 text-sm text-ink-muted">
       <Link href="/matches" className="hover:text-lime">المباريات</Link>
       <ChevronLeft className="size-4" />
@@ -96,7 +103,9 @@ async function PreviewArticle({ params }: { params: Promise<{ slug: string }> })
           alt={match.previewImageAlt ?? ""}
           width={width}
           height={height}
-          priority
+          preload
+          loading="eager"
+          fetchPriority="high"
           sizes="(min-width: 768px) 768px, 100vw"
           className="h-auto w-full rounded-xl"
         />

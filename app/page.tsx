@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd, siteJsonLd } from "@/components/JsonLd";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -114,6 +115,9 @@ export default function Home() {
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 pb-8">
+        {/* عنوان الصفحة للمحركات وقارئات الشاشة؛ الشعار في الهيدر هو العنوان المرئي. */}
+        <JsonLd data={siteJsonLd()} />
+        <h1 className="sr-only">المدرج: أخبار الكورة ونتايج الماتشات والتقييمات والتحليلات</h1>
         <Suspense fallback={loadingPanel("بنحمّل أحدث المقالات ومباريات اليوم...")}>
           <HeroAndMatches />
         </Suspense>

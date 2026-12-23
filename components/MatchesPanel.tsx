@@ -80,6 +80,7 @@ function AutoTicker({ items, day }: { items: MatchDayItem[]; day: DayKey }) {
 export function MatchesPanel({ window }: { window: MatchDayWindow }) {
   const [day, setDay] = useState<DayKey>("today");
   const items = window[day];
+  const liveCount = window.today.filter((item) => item.status === "inProgress").length;
   const updateTimestamp = items.find((item) => item.providerUpdatedAt)?.providerUpdatedAt;
   const updatedAt = updateTimestamp
     ? new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(updateTimestamp))
@@ -91,7 +92,8 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
         <h2 className="flex items-center gap-2 font-display text-lg text-lime">
           <span aria-hidden="true" className="text-xl">⚽</span>{labels[day]}
         </h2>
-        {day === "today" && <span className="rounded-full bg-live/15 px-2 py-0.5 text-[10px] font-bold text-live">مباشر</span>}
+        {/* «مباشر» بيظهر بس لو فيه ماتش شغال فعلًا دلوقتي. */}
+        {day === "today" && liveCount > 0 && <span className="flex items-center gap-1 rounded-full bg-live/15 px-2 py-0.5 text-[10px] font-bold text-live"><span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-live" />مباشر · {new Intl.NumberFormat("ar-EG").format(liveCount)}</span>}
       </div>
       <div className="mb-3 grid grid-cols-3 gap-1" role="tablist" aria-label="اختيار يوم المباريات">
         {(Object.keys(labels) as DayKey[]).map((key) => (

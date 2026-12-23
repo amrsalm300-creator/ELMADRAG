@@ -32,24 +32,24 @@ async function Directory() {
     <RatingsNav active="/ratings/players" />
     <p>كل لاعب عنده تقييمات في موسم {CURRENT_SEASON}، تحت فريقه. دوس على اسم اللاعب تفتح صفحته بتقييم كل مباراة والإجمالي التراكمي.</p>
     <p className="text-xs">{format.format(totalPlayers)} لاعب في {format.format(ordered.length)} فريق · <Link className="font-bold text-lime underline" href={`/ratings/players?season=${seasonSlug(CURRENT_SEASON)}`}>الترتيب الكامل</Link> · <Link className="font-bold text-lime underline" href="/ratings/teams">كل الفرق</Link></p>
-    {ordered.map((team) => <details key={team.slug} className="rounded-xl border border-line bg-surface-raised">
-      <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-4">
-        <span className="font-display text-lg text-ink">{team.team}</span>
-        <span className="text-xs text-ink-muted">{format.format(team.players.size)} لاعب · <Link className="font-bold text-lime underline" href={`/teams/${encodeURIComponent(team.slug)}`}>صفحة الفريق</Link></span>
-      </summary>
-      <ul className="grid gap-1 border-t border-line p-3 sm:grid-cols-2">
-        {[...team.players.values()]
-          .map((player) => {
-            const running = withRunningTotals(player.rows);
-            return { player: player.player, playerId: player.playerId, matches: running.length, total: running.at(-1)?.cumulative ?? 0 };
-          })
+    {/* الصفحة كانت بتعرض كل اللاعيبة (آلاف الروابط) فحجمها وصل ٣ ميجا. دلوقتي كل فريق بأحسن ٣ لاعيبة،
+        والقايمة الكاملة في صفحة الفريق. كل صفحات اللاعيبة لسه موجودة في خريطة الموقع. */}
+    <ul className="grid gap-3 sm:grid-cols-2 [&_a]:font-bold [&_a]:text-lime [&_a:hover]:underline">
+      {ordered.map((team) => {
+        const top = [...team.players.values()]
+          .map((player) => ({ player: player.player, playerId: player.playerId, total: withRunningTotals(player.rows).at(-1)?.cumulative ?? 0 }))
           .sort((a, b) => b.total - a.total)
-          .map((player) => <li key={player.playerId} className="flex items-center justify-between gap-2 border-b border-line/40 px-1 py-1 text-sm last:border-0">
-            <Link href={`/players/${encodeURIComponent(player.playerId)}?season=${seasonSlug(CURRENT_SEASON)}`} className="font-bold text-lime hover:underline">{arabicPlayerName(player.player)}</Link>
-            <span className="text-xs text-ink-muted">{format.format(player.matches)} مباراة · {format.format(player.total)}</span>
-          </li>)}
-      </ul>
-    </details>)}
+          .slice(0, 3);
+        return <li key={team.slug} className="rounded-xl border border-line bg-surface-raised p-4">
+          <p className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-display text-lg text-ink">{team.team}</span>
+            <span className="text-xs text-ink-muted">{format.format(team.players.size)} لاعب</span>
+          </p>
+          <p className="mt-1 text-sm">الأعلى تقييمًا: {top.map((player, index) => <span key={player.playerId}>{index > 0 && " · "}<a href={`/players/${encodeURIComponent(player.playerId)}`}>{arabicPlayerName(player.player)}</a></span>)}</p>
+          {team.slug !== "بدون-فريق" && <p className="mt-2 text-xs"><a href={`/teams/${encodeURIComponent(team.slug)}`}>كل لاعيبة {team.team} ←</a></p>}
+        </li>;
+      })}
+    </ul>
   </div>;
 }
 

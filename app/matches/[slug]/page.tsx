@@ -4,12 +4,26 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, matchJsonLd } from "@/components/JsonLd";
 import { arabicSlug } from "@/lib/match-day";
 import { getMatchByProviderId, getMatchRatingCount } from "@/sanity/lib/fetch";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  return pageMetadata({ title: "تفاصيل المباراة | المدرج", path: `/matches/${encodeURIComponent(slug)}` });
+  const path = `/matches/${encodeURIComponent(slug)}`;
+  const match = await getMatchByProviderId(slug);
+  if (!match) return pageMetadata({ title: "تفاصيل المباراة | المدرج", path, noindex: true });
+  const format = new Intl.NumberFormat("ar-EG");
+  const day = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" }).format(new Date(match.kickoffAt));
+  const time = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(match.kickoffAt));
+  const scored = match.status === "finished" && match.homeScore !== undefined && match.awayScore !== undefined;
+  const title = scored
+    ? `${match.homeTeam} ${format.format(match.homeScore!)}-${format.format(match.awayScore!)} ${match.awayTeam} | المدرج`
+    : `${match.homeTeam} ضد ${match.awayTeam}: الموعد والتفاصيل | المدرج`;
+  const description = scored
+    ? `نتيجة مباراة ${match.homeTeam} و${match.awayTeam} في ${match.competition} يوم ${day}، وتقييمات اللاعبين ومصدر التفاصيل.`
+    : `موعد مباراة ${match.homeTeam} و${match.awayTeam} في ${match.competition} يوم ${day} الساعة ${time} بتوقيت القاهرة.`;
+  return pageMetadata({ title, description, path });
 }
 
 async function MatchContents({ params }: { params: Promise<{ slug: string }> }) {
@@ -25,7 +39,9 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
     : new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(match.kickoffAt));
 
   return <div className="space-y-4">
+    <JsonLd data={matchJsonLd({ path: `/matches/${encodeURIComponent(match.providerEventId)}`, competition: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoffAt: match.kickoffAt, status: match.status })} />
     <section className="rounded-2xl border border-line bg-surface-raised p-5 text-center sm:p-8" dir="rtl">
+      <h1 className="sr-only">{match.homeTeam} ضد {match.awayTeam}، {match.competition}</h1>
       <p className="text-sm font-semibold text-ink-muted">{match.competition}</p>
       <p className="mt-2 text-sm text-ink-muted">{kickoff} · {status}</p>
       <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-8">
@@ -55,7 +71,7 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
 }
 
 export default function MatchPage({ params }: { params: Promise<{ slug: string }> }) {
-  return <ContentPage title="تفاصيل المباراة" active="/matches">
+  return <ContentPage title="تفاصيل المباراة" active="/matches" eyebrow>
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تفاصيل المباراة...</p>}><MatchContents params={params} /></Suspense>
   </ContentPage>;
 }

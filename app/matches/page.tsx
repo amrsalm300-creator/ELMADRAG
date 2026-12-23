@@ -13,7 +13,7 @@ import { getMatchDay, getMatchDaysInMonth, getPublishedPreviews } from "@/sanity
 import { urlFor } from "@/sanity/lib/image";
 import type { MatchDayItem } from "@/lib/match-day";
 
-export const metadata: Metadata = pageMetadata({ title: "المباريات: النتائج والمواعيد | المدرج", path: "/matches" });
+export const metadata: Metadata = pageMetadata({ title: "المباريات: النتائج والمواعيد | المدرج", description: "مواعيد مباريات النهارده وبكره ونتايجها بتوقيت القاهرة، والقنوات الناقلة ومعاينات أهم الماتشات.", path: "/matches" });
 
 const arabic = new Intl.NumberFormat("ar-EG");
 const monthFmt = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", month: "long", year: "numeric" });

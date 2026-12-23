@@ -16,7 +16,7 @@ async function AnalysisList({ searchParams }: { searchParams: Promise<{ page?: s
   await connection();
   const team = teamTitle(params.team ?? null) ? params.team! : null;
   return <>
-    <SectionTitle>{team ? `التحليل · ${teamTitle(team)}` : "التحليل"}</SectionTitle>
+    <SectionTitle as="h1">{team ? `التحليل · ${teamTitle(team)}` : "التحليل"}</SectionTitle>
     <p className="text-sm text-ink-muted">تحليل المباريات: قراءة في أداء الفريقين واللاعبين بعد صافرة النهاية، بمصدر لكل رقم.</p>
     <FootballNav type="analysis" team={team} />
     <KindArticles

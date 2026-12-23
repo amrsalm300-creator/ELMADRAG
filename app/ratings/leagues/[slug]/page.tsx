@@ -12,7 +12,12 @@ import { getAllPlayerMatches } from "@/sanity/lib/fetch";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  return pageMetadata({ title: "دوري · التقييمات | المدرج", path: `/ratings/leagues/${slug}` });
+  const league = leagueFromSlug(slug);
+  return pageMetadata({
+    title: `تقييمات لاعبي ${league.name} ${CURRENT_SEASON} | المدرج`,
+    description: `تقييمات لاعبي فرق ${league.name} التراكمية في موسم ${CURRENT_SEASON}، فريق بفريق ومباراة بمباراة، بطريقة حساب منشورة.`,
+    path: `/ratings/leagues/${league.slug}`,
+  });
 }
 
 async function LeagueTeams({ params }: { params: Promise<{ slug: string }> }) {
@@ -33,7 +38,7 @@ async function LeagueTeams({ params }: { params: Promise<{ slug: string }> }) {
   }
 
   return <div className="space-y-4">
-    <h2 className="font-display text-xl text-lime">{league.name} · {CURRENT_SEASON}</h2>
+    <h1 className="font-display text-2xl text-lime">تقييمات {league.name} · {CURRENT_SEASON}</h1>
     <p className="text-sm text-ink-muted">اضغط على الفريق تشوف لاعبيه، ولكل لاعب تقييم آخر مباراة وإجماليه التراكمي.</p>
     <div className="overflow-x-auto rounded-lg border border-line">
       <table className="w-full min-w-[640px] text-sm">
@@ -63,7 +68,7 @@ async function LeagueTeams({ params }: { params: Promise<{ slug: string }> }) {
 }
 
 export default function LeaguePage({ params }: { params: Promise<{ slug: string }> }) {
-  return <ContentPage title="التقييمات" active="/statistics">
+  return <ContentPage title="التقييمات" active="/statistics" eyebrow>
     <div className="space-y-5">
       <RatingsNav active="/ratings" />
       <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل فرق الدوري...</p>}><LeagueTeams params={params} /></Suspense>

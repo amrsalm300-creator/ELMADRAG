@@ -83,7 +83,9 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
             src={imageUrl}
             alt={post.title}
             fill
-            priority={index === 0}
+            preload={index === 0}
+            loading={index === 0 ? "eager" : undefined}
+            fetchPriority={index === 0 ? "high" : "auto"}
             sizes="(min-width: 1024px) 820px, 100vw"
             className="object-contain"
           />
@@ -125,7 +127,7 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
           </Link>
         </div>
         {posts.length > 1 && (
-          <div className="flex w-full items-center gap-1.5" aria-label="اختيار مقال">
+          <div className="flex w-full items-center" aria-label="اختيار مقال">
             {posts.map((item, itemIndex) => (
               <button
                 key={item._id}
@@ -133,8 +135,11 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
                 aria-label={`المقال ${itemIndex + 1}: ${item.title}`}
                 aria-pressed={itemIndex === index}
                 onClick={() => select(itemIndex)}
-                className={`h-2.5 rounded-full transition-all ${itemIndex === index ? "w-7 bg-lime" : "w-2.5 bg-ink/40 hover:bg-ink/70"}`}
-              />
+                // مساحة الضغط ٣٦ بكسل حوالين النقطة علشان تتداس بسهولة على الموبايل، والنقطة نفسها بتفضل صغيرة.
+                className="group grid h-9 min-w-9 place-items-center px-1"
+              >
+                <span aria-hidden="true" className={`block h-2.5 rounded-full transition-all ${itemIndex === index ? "w-7 bg-lime" : "w-2.5 bg-ink/40 group-hover:bg-ink/70"}`} />
+              </button>
             ))}
             <span className="ms-2 text-xs tabular-nums text-ink-muted">{index + 1} / {posts.length}</span>
           </div>

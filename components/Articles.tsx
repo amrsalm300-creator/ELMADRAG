@@ -6,6 +6,8 @@ import type { Category, Post, PostCard } from "@/sanity/lib/types";
 import { ChevronLeft } from "./Icons";
 import { BidiSafeTitle } from "./BidiSafeTitle";
 import { Tag } from "./ui";
+import { ArticleSources, splitSources } from "./ArticleSources";
+import { ShareButtons } from "./ShareButtons";
 import { classifyPost, gridForCount, isSectionCategory, kindHref, kindLabel, OTHER_SPORTS_HREF, OTHER_SPORTS_TITLE } from "@/lib/taxonomy";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
@@ -14,7 +16,8 @@ export function formatDate(iso: string) {
   return dateFmt.format(new Date(iso));
 }
 
-function Cover({ post, sizes, className }: { post: PostCard; sizes: string; className: string }) {
+/** priority: للصورة اللي في أول الصفحة (صورة المقال)، علشان تتحمل فورًا بدل lazy. */
+function Cover({ post, sizes, className, priority = false }: { post: PostCard; sizes: string; className: string; priority?: boolean }) {
   if (!post.mainImage?.asset) return null;
   return (
     <Image
@@ -23,6 +26,9 @@ function Cover({ post, sizes, className }: { post: PostCard; sizes: string; clas
       width={1200}
       height={675}
       sizes={sizes}
+      preload={priority}
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       className={`object-cover ${className}`}
     />
   );
@@ -202,6 +208,7 @@ export const bodyComponents: PortableTextComponents = {
 
 export function ArticleView({ post }: { post: Post }) {
   const kind = classifyPost(post);
+  const { content, sources } = splitSources(post.body);
   const section = kind.section === "other" ? { title: "الألعاب الأخرى", href: "/other-sports" } : { title: "أخبار الكرة", href: "/articles" };
   return (
     <article className="mx-auto max-w-3xl">
@@ -220,11 +227,13 @@ export function ArticleView({ post }: { post: Post }) {
         {post.author && <>بقلم {post.author} · </>}
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
       </p>
-      <Cover post={post} sizes="(min-width: 768px) 768px, 100vw" className="mt-6 aspect-video w-full rounded-xl" />
+      <Cover post={post} priority sizes="(min-width: 768px) 768px, 100vw" className="mt-6 aspect-video w-full rounded-xl" />
       {post.excerpt && <p className="mt-6 text-xl font-semibold leading-relaxed">{post.excerpt}</p>}
       <div className="text-lg leading-loose [overflow-wrap:anywhere]">
-        {post.body && <PortableText value={post.body} components={bodyComponents} />}
+        {content.length > 0 && <PortableText value={content} components={bodyComponents} />}
       </div>
+      <ArticleSources sources={sources} />
+      <ShareButtons title={post.title} path={`/articles/${encodeURIComponent(post.slug)}`} />
     </article>
   );
 }

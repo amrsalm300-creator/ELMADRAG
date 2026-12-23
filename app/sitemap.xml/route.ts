@@ -1,6 +1,6 @@
 import { arabicSlug } from "@/lib/match-day";
-import { leagueDefs } from "@/lib/leagues";
-import { getSitemapData } from "@/sanity/lib/fetch";
+import { leagueDefs, postsByLeague } from "@/lib/leagues";
+import { getLatestPosts, getPublishedPreviews, getRecentFormMatches, getSeasonPlayerRatings, getSitemapData } from "@/sanity/lib/fetch";
 import { SITE_URL } from "@/lib/site";
 
 /*
@@ -19,7 +19,7 @@ function url(path: string, lastmod?: string, priority = "0.6", changefreq = "dai
   return `<url>${entry.join("")}</url>`;
 }
 
-/** الصفحات الثابتة. مش فيها /transfers (بيحوّل لـ /articles) ولا /search (noindex) ولا /videos (فاضية). */
+/** الصفحات الثابتة. مش فيها /transfers (بيحوّل لـ /articles) ولا /search (noindex) ولا /videos (فاضية)، و/statistics بتتضاف تحت لو فيها بيانات. */
 const STATIC_PATHS: [string, string, string][] = [
   ["/", "1.0", "hourly"],
   ["/articles", "0.9", "hourly"],
@@ -32,7 +32,6 @@ const STATIC_PATHS: [string, string, string][] = [
   ["/ratings/players/directory", "0.6", "weekly"],
   ["/ratings/teams", "0.7", "daily"],
   ["/ratings/method", "0.5", "monthly"],
-  ["/statistics", "0.4", "weekly"],
   ["/about", "0.4", "monthly"],
   ["/contact", "0.4", "monthly"],
   ["/privacy", "0.3", "yearly"],
@@ -40,7 +39,10 @@ const STATIC_PATHS: [string, string, string][] = [
 ];
 
 export async function GET() {
-  const data = await getSitemapData();
+  const [data, latest, recent, previews, seasonRatings] = await Promise.all([getSitemapData(), getLatestPosts(100), getRecentFormMatches(), getPublishedPreviews(30), getSeasonPlayerRatings()]);
+  // صفحة الدوري اللي مفيهاش ولا مقال ولا معاينة صفحة فاضية، فمش بنقدّمها لجوجل لحد ما يبقى فيها محتوى.
+  const grouped = postsByLeague(latest, recent.matches);
+  const leaguesWithContent = leagueDefs.filter((league) => (grouped.get(league.slug)?.length ?? 0) > 0 || previews.some((match) => league.competitions.includes(match.competition)));
   const seen = new Set<string>();
   const entries: string[] = [];
   const add = (path: string, lastmod?: string, priority?: string, changefreq?: string) => {
@@ -50,7 +52,9 @@ export async function GET() {
   };
 
   for (const [path, priority, changefreq] of STATIC_PATHS) add(path, undefined, priority, changefreq);
-  for (const league of leagueDefs) add(`/leagues/${encodeURIComponent(league.slug)}`, undefined, "0.7", "daily");
+  // الإحصائيات بتبقى صفحة فاضية لحد ما يتنشر تقييمات موسم.
+  if (seasonRatings.length) add("/statistics", undefined, "0.4", "weekly");
+  for (const league of leaguesWithContent) add(`/leagues/${encodeURIComponent(league.slug)}`, undefined, "0.7", "daily");
   for (const post of data.posts) add(`/articles/${encodeURIComponent(post.slug)}`, post._updatedAt, "0.7", "weekly");
   for (const preview of data.previews) add(`/matches/${encodeURIComponent(preview.id)}/preview`, preview._updatedAt, "0.7", "daily");
   for (const matchId of data.matches) if (matchId) add(`/matches/${encodeURIComponent(matchId)}`, undefined, "0.4", "daily");

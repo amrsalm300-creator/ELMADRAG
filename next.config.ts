@@ -18,8 +18,27 @@ const nextConfig: NextConfig = {
   },
 };
 
+/*
+ * إعدادات حماية على كل الصفحات:
+ * - محدش يقدر يعرض الموقع جوه iframe في موقع تاني (حماية من clickjacking).
+ * - المتصفح ميخمنش نوع الملفات، وميبعتش الرابط الكامل للمواقع التانية.
+ * - الموقع مش محتاج كاميرا ولا مايك ولا موقع جغرافي.
+ * - HTTPS إجباري سنتين (من غير preload علشان ده التزام صعب الرجوع فيه).
+ */
+const securityHeaders = [
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+];
+
 const nextConfigWithRedirects: NextConfig = {
   ...nextConfig,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   async redirects() {
     // مفيش صفحة لكل رياضة لوحدها: أي رابط قديم بيروح لقسم «ألعاب أخرى».
     return [

@@ -7,7 +7,7 @@ import { ContentPage } from "@/components/ContentPage";
 import { arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
 import { getPlayerMatches } from "@/sanity/lib/fetch";
-import { SEASONS, seasonFromSlug, seasonSlug, seasonTotals, withRunningTotals } from "@/lib/ratings/season";
+import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, seasonTotals, withRunningTotals } from "@/lib/ratings/season";
 
 function statLine(row: { positionGroup?: string; stats?: { tacklesWon?: number; tacklesAttempted?: number; duelsWon?: number; duelsAttempted?: number; aerialWon?: number; aerialAttempted?: number; accuratePasses?: number; passesAttempted?: number; keyPasses?: number }; goals?: number; assists?: number }) {
   const pair = (label: string, won?: number, total?: number) => (won === undefined && total === undefined ? null : `${label} ${won ?? 0} من ${total ?? 0}`);
@@ -26,7 +26,28 @@ function statLine(row: { positionGroup?: string; stats?: { tacklesWon?: number; 
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  return pageMetadata({ title: "تقييم اللاعب | المدرج", path: `/players/${encodeURIComponent(slug)}` });
+  const playerId = decodeRouteSlug(slug);
+  const path = `/players/${encodeURIComponent(playerId)}`;
+  // الموسم الحالي الأول، ولو اللاعب مالوش تقييمات فيه بناخد أحدث موسم ليه فيه تقييمات.
+  let season = CURRENT_SEASON;
+  let rows = await getPlayerMatches(playerId, season);
+  for (const item of SEASONS) {
+    if (rows.length) break;
+    season = item;
+    rows = await getPlayerMatches(playerId, item);
+  }
+  if (!rows.length) {
+    return pageMetadata({ title: "تقييم اللاعب | المدرج", description: "مفيش تقييمات مسجلة للاعب ده لحد دلوقتي.", path, noindex: true });
+  }
+  const name = arabicPlayerName(rows[0].player);
+  const team = rows[0].team ? arabicTeamName(rows[0].team) : "";
+  const totals = seasonTotals(rows);
+  const format = new Intl.NumberFormat("ar-EG");
+  return pageMetadata({
+    title: `${name}: تقييمه مباراة بمباراة ${season} | المدرج`,
+    description: `تقييم ${name}${team ? ` لاعب ${team}` : ""} في موسم ${season}: ${format.format(totals.matches)} مباراة، ${format.format(totals.minutes)} دقيقة، ${format.format(totals.goals)} أهداف، والتقييم التراكمي ${format.format(totals.rating)}.`,
+    path,
+  });
 }
 
 async function PlayerContents({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
@@ -47,6 +68,7 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
 
   if (!rows.length) {
     return <div className="space-y-4">
+      <h1 className="font-display text-3xl text-lime">تقييم اللاعب</h1>
       <p className="rounded-xl border border-dashed border-line p-5">مفيش تقييمات مسجلة للاعب ده في موسم {season} لحد دلوقتي.</p>
       <Link className="font-bold text-lime hover:underline" href="/ratings/players">كل تقييمات اللاعبين</Link>
     </div>;
@@ -55,7 +77,7 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="font-display text-2xl text-lime">{arabicPlayerName(player)}</h2>
+        <h1 className="font-display text-3xl text-lime">{arabicPlayerName(player)}</h1>
         <p className="mt-1 text-sm">{arabicTeamName(team)} · موسم {season}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -106,7 +128,7 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
 }
 
 export default function PlayerPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
-  return <ContentPage title="تقييم اللاعب" active="/ratings">
+  return <ContentPage title="تقييم اللاعب" active="/ratings" eyebrow>
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقييمات اللاعب...</p>}><PlayerContents params={params} searchParams={searchParams} /></Suspense>
   </ContentPage>;
 }
