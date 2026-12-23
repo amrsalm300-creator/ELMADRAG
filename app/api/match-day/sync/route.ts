@@ -86,9 +86,10 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
     const away = event.intAwayScore === null || event.intAwayScore === undefined ? undefined : Number(event.intAwayScore);
     // المصدر بيدي نتيجة حتى والماتش شغال، فالحالة بتتحدد من strStatus مش من وجود الأرقام.
     const rawStatus = String(event.strStatus ?? "").toUpperCase();
-    const live = /^(1H|2H|HT|ET|BT|P|LIVE)/.test(rawStatus);
-    const scored = home !== undefined && away !== undefined && Number.isFinite(home) && Number.isFinite(away);
-    const finished = scored && !live;
+    // الدوري المصري: مواعيد ونتايج نهائية بس. المصدر بيدي أرقام وهو شغال وبتتغير،
+    // فمفيش نتيجة مصرية بتظهر غير لما الحالة تبقى FT.
+    const finished = /^(FT|AET|PEN|FINISHED)/.test(rawStatus)
+      && home !== undefined && away !== undefined && Number.isFinite(home) && Number.isFinite(away);
     documents.push({
       _id: `tsdb-match-${event.idEvent}`,
       _type: "matchDay",
@@ -98,8 +99,8 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
       homeTeam: event.strHomeTeam,
       awayTeam: event.strAwayTeam,
       kickoffAt,
-      status: finished ? "finished" : live ? "inProgress" : "scheduled",
-      ...(scored && (finished || live) ? { homeScore: home, awayScore: away } : {}),
+      status: finished ? "finished" : "scheduled",
+      ...(finished ? { homeScore: home, awayScore: away } : {}),
       providerUpdatedAt: updatedAt,
       sourceUrl: `https://www.thesportsdb.com/league/${leagueId}`,
     });
