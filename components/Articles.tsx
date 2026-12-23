@@ -6,6 +6,7 @@ import type { Category, Post, PostCard } from "@/sanity/lib/types";
 import { ChevronLeft } from "./Icons";
 import { BidiSafeTitle } from "./BidiSafeTitle";
 import { Tag } from "./ui";
+import { classifyPost, kindHref, kindLabel } from "@/lib/taxonomy";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
 
@@ -28,6 +29,7 @@ function Cover({ post, sizes, className }: { post: PostCard; sizes: string; clas
 }
 
 export function ArticleCard({ post }: { post: PostCard }) {
+  const kind = classifyPost(post);
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface-raised">
       {post.mainImage?.asset && (
@@ -36,11 +38,9 @@ export function ArticleCard({ post }: { post: PostCard }) {
         </Link>
       )}
       <div className="flex flex-1 flex-col items-start gap-2 p-4">
-        {post.category && (
-          <Link href={`/category/${post.category.slug}`}>
-            <Tag className="text-xs">{post.category.title}</Tag>
-          </Link>
-        )}
+        <Link href={kindHref(kind)}>
+          <Tag className="text-xs">{kindLabel(kind)}</Tag>
+        </Link>
         <h3 className="text-lg font-bold leading-snug">
           <Link href={`/articles/${post.slug}`} prefetch={true} className="hover:text-lime">
             <BidiSafeTitle title={post.title} />
@@ -192,20 +192,20 @@ export const bodyComponents: PortableTextComponents = {
 };
 
 export function ArticleView({ post }: { post: Post }) {
+  const kind = classifyPost(post);
+  const section = kind.section === "other" ? { title: "الألعاب الأخرى", href: "/other-sports" } : { title: "أخبار الكرة", href: "/articles" };
   return (
     <article className="mx-auto max-w-3xl">
       <nav aria-label="مسار الصفحة" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-ink-muted">
-        <Link href="/articles" className="hover:text-lime">المقالات</Link>
-        {post.category && (
+        <Link href={section.href} className="hover:text-lime">{section.title}</Link>
+        {kind.section === "football" && (
           <>
             <ChevronLeft className="size-4" />
-            <Link href={`/category/${post.category.slug}`} className="hover:text-lime">
-              {post.category.title}
-            </Link>
+            <Link href={kindHref(kind)} className="hover:text-lime">{kindLabel(kind)}</Link>
           </>
         )}
       </nav>
-      {post.category && <Tag>{post.category.title}</Tag>}
+      <Link href={kindHref(kind)}><Tag>{kindLabel(kind)}</Tag></Link>
       <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl"><BidiSafeTitle title={post.title} /></h1>
       <p className="mt-3 text-sm text-ink-muted">
         {post.author && <>بقلم {post.author} · </>}

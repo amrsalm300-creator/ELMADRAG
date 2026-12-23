@@ -7,7 +7,9 @@ import { ContentPage } from "@/components/ContentPage";
 import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
 import { computeRecentForm } from "@/lib/team-form";
-import { getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
+import { ArticleGrid } from "@/components/Articles";
+import { BIG_TEAMS, filterByKind } from "@/lib/taxonomy";
+import { getLatestPosts, getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -90,8 +92,32 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   </div>;
 }
 
+/** التقييمات والتحليلات اللي اتنشرت للفريق ده من لوحة التحكم (لو من الفرق الكبرى). */
+async function TeamArticles({ params }: { params: Promise<{ slug: string }> }) {
+  const slug = decodeRouteSlug((await params).slug);
+  await connection();
+  const team = BIG_TEAMS.find((item) => arabicSlug(item.title) === slug || (item.aliases ?? []).some((alias) => arabicSlug(alias) === slug));
+  if (!team) return null;
+  const posts = await getLatestPosts(1000);
+  const ratings = filterByKind(posts, { section: "football", type: "ratings", team: team.value });
+  const analysis = filterByKind(posts, { section: "football", type: "analysis", team: team.value });
+  return <div className="mt-6 space-y-6">
+    <section className="space-y-3">
+      <h3 className="font-display text-xl text-lime">تقييمات {team.title}</h3>
+      <ArticleGrid posts={ratings.slice(0, 6)} empty={`لسه مفيش تقييمات منشورة لـ${team.title}.`} />
+      {ratings.length > 6 && <Link className="font-bold text-lime hover:underline" href={`/articles?type=ratings&team=${team.value}`}>كل التقييمات ←</Link>}
+    </section>
+    <section className="space-y-3">
+      <h3 className="font-display text-xl text-lime">تحليلات {team.title}</h3>
+      <ArticleGrid posts={analysis.slice(0, 6)} empty={`لسه مفيش تحليلات منشورة لـ${team.title}.`} />
+      {analysis.length > 6 && <Link className="font-bold text-lime hover:underline" href={`/analysis?team=${team.value}`}>كل التحليلات ←</Link>}
+    </section>
+  </div>;
+}
+
 export default function TeamPage({ params }: { params: Promise<{ slug: string }> }) {
   return <ContentPage title="صفحة الفريق" active="/statistics">
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل بيانات الفريق...</p>}><TeamDetails params={params} /></Suspense>
+    <Suspense fallback={null}><TeamArticles params={params} /></Suspense>
   </ContentPage>;
 }

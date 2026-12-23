@@ -25,3 +25,27 @@ export const DEFAULT_OG_IMAGE = {
   height: 630,
   alt: "المدرج",
 };
+
+/**
+ * بيانات الموقع الرسمية اللي بتظهر في صفحات "من نحن" و"التواصل" و"الخصوصية" و"الشروط".
+ * أي قيمة فاضية بتستخبى من الصفحات بدل ما نحط بيانات مش متأكدين منها.
+ * لما صاحب الموقع يعتمد بريد أو حساب، يتحط هنا بس وكل الصفحات بتتحدث لوحدها.
+ */
+export const SITE = {
+  name: "المدرج",
+  /** بريد التواصل الرسمي، مثلًا "contact@example.com". فاضي = مش معتمد لسه. */
+  contactEmail: "",
+  /** حسابات التواصل الاجتماعي الرسمية بس. */
+  social: [] as { label: string; href: string }[],
+  /** تاريخ آخر مراجعة لصفحات الخصوصية والشروط. */
+  legalUpdatedAt: "2026-12-22",
+};
+
+export const legalUpdatedLabel = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(
+  new Date(`${SITE.legalUpdatedAt}T12:00:00.000Z`),
+);
+
+/** رابط mailto بموضوع جاهز، أو undefined لو البريد مش معتمد. */
+export function contactMailto(subject: string) {
+  return SITE.contactEmail ? `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(subject)}` : undefined;
+}

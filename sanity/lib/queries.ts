@@ -9,7 +9,10 @@ const postCard = /* groq */ `
   author,
   mainImage,
   "category": category->{ title, "slug": slug.current },
-  league
+  section,
+  footballType,
+  league,
+  team
 `;
 
 export const CATEGORIES_QUERY = defineQuery(`
@@ -22,6 +25,12 @@ export const CATEGORIES_QUERY = defineQuery(`
 export const LATEST_POSTS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current) && publishedAt <= now() && !defined(standingsCompetition)]
     | order(publishedAt desc) [0...$limit] { ${postCard} }
+`);
+
+/** الأكتر مشاهدة من كل التصنيفات، من عدّادات postViews، للمقالات المنشورة بس. */
+export const MOST_VIEWED_POSTS_QUERY = defineQuery(`
+  *[_type == "postViews" && count > 0 && defined(post->slug.current) && post->publishedAt <= now() && !defined(post->standingsCompetition)]
+    | order(count desc) [0...$limit] { count, "post": post->{ ${postCard} } }
 `);
 
 export const LATEST_EGYPT_STANDINGS_QUERY = defineQuery(`

@@ -44,7 +44,10 @@ export type PostCard = {
   author?: string;
   mainImage?: SanityImage;
   category?: CategoryRef;
+  section?: string;
+  footballType?: string;
   league?: string;
+  team?: string;
 };
 
 export type Post = PostCard & { body?: PortableTextBlock[]; related: PostCard[] };

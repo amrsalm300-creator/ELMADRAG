@@ -5,41 +5,45 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CategoryNav } from "@/components/Articles";
-import { PostsPager, pageFromParam } from "@/components/PostsPager";
+import { FootballNav } from "@/components/FootballNav";
+import { KindArticles } from "@/components/KindArticles";
 import { SectionTitle } from "@/components/ui";
-import { getCategories, getPostsCount, getPostsPage } from "@/sanity/lib/fetch";
+import { footballTypeTitle, isFootballType, leagueTitle, teamTitle } from "@/lib/taxonomy";
 
-export const metadata: Metadata = pageMetadata({ title: "المقالات | المدرج", path: "/articles" });
+export const metadata: Metadata = pageMetadata({ title: "أخبار الكرة | المدرج", path: "/articles" });
 
-const PAGE_SIZE = 24;
+type Params = { page?: string; type?: string; team?: string; league?: string };
 
-async function PublishedArticles({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const { page: pageParam } = await searchParams;
+async function PublishedArticles({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
   await connection();
-  const total = await getPostsCount();
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = pageFromParam(pageParam, pageCount);
-  const [categories, posts] = await Promise.all([
-    getCategories(),
-    getPostsPage((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-  ]);
+  const type = isFootballType(params.type) ? params.type : null;
+  const team = (type === "ratings" || type === "analysis") && teamTitle(params.team ?? null) ? params.team! : null;
+  const league = type === "leagues" && leagueTitle(params.league ?? null) ? params.league! : null;
+
+  const query = new URLSearchParams();
+  if (type) query.set("type", type);
+  if (team) query.set("team", team);
+  if (league) query.set("league", league);
+  const basePath = query.size ? `/articles?${query}` : "/articles";
+  const heading = [footballTypeTitle(type) ?? "أخبار الكرة", teamTitle(team), leagueTitle(league)].filter(Boolean).join(" · ");
+
   return (
     <>
       <Link href="/articles/tomorrow-matches" className="block rounded-xl border border-line bg-surface-raised p-4 font-bold text-lime hover:bg-surface">مواعيد مباريات الغد بتوقيت القاهرة</Link>
-      <nav aria-label="أقسام أخبار الكرة" className="flex flex-wrap gap-2 text-sm">
-        <span aria-current="page" className="rounded-lg bg-lime px-3 py-1 font-bold text-on-lime">أخبار الكرة</span>
-        <Link href="/analysis" className="rounded-lg border border-line px-3 py-1 font-bold text-ink-muted hover:text-lime">التحليل</Link>
-      </nav>
-      <SectionTitle>المقالات</SectionTitle>
-      <p className="text-xs text-ink-muted">{new Intl.NumberFormat("ar-EG").format(total)} مقال منشور · صفحة {new Intl.NumberFormat("ar-EG").format(page)} من {new Intl.NumberFormat("ar-EG").format(pageCount)}</p>
-      <CategoryNav categories={categories} />
-      <PostsPager posts={posts} page={page} pageCount={pageCount} basePath="/articles" empty="لسه مفيش مقالات منشورة. ابدأ من لوحة التحكم على /studio" />
+      <SectionTitle>{heading}</SectionTitle>
+      <FootballNav type={type} team={team} league={league} />
+      <KindArticles
+        filter={{ section: "football", type, team, league }}
+        page={params.page}
+        basePath={basePath}
+        empty="لسه مفيش مقالات منشورة هنا. ابدأ من لوحة التحكم على /studio"
+      />
     </>
   );
 }
 
-export default function ArticlesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default function ArticlesPage({ searchParams }: { searchParams: Promise<Params> }) {
   return (
     <>
       <SiteHeader active="/articles" />

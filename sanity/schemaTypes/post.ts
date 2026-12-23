@@ -1,4 +1,9 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { FOOTBALL_TYPES, LEAGUE_OPTIONS, SECTIONS, TEAM_OPTIONS, classifyPost, kindLabel } from "../../lib/taxonomy";
+
+type PostDoc = { section?: string; footballType?: string; category?: unknown; league?: string; team?: string };
+const doc = (context: { document?: unknown }) => (context.document ?? {}) as PostDoc;
+const isFootball = (d: PostDoc) => d.section === "football";
 
 export const postType = defineType({
   name: "post",
@@ -20,11 +25,61 @@ export const postType = defineType({
       validation: (r) => r.required(),
     }),
     defineField({
-      name: "category",
+      name: "section",
       title: "التصنيف",
+      description: "أخبار الكرة ولا الألعاب الأخرى.",
+      type: "string",
+      options: { list: SECTIONS.map(({ value, title }) => ({ value, title })), layout: "radio", direction: "horizontal" },
+      validation: (r) => r.custom((value, context) =>
+        value || doc(context).category ? true : "لازم تختار التصنيف: أخبار الكرة أو الألعاب الأخرى"),
+    }),
+    defineField({
+      name: "footballType",
+      title: "نوع الخبر",
+      description: "المقال بيظهر في أخبار الكرة وكمان في القسم ده.",
+      type: "string",
+      options: { list: FOOTBALL_TYPES.map(({ value, title }) => ({ value, title })), layout: "radio" },
+      hidden: ({ document }) => !isFootball((document ?? {}) as PostDoc),
+      validation: (r) => r.custom((value, context) =>
+        !isFootball(doc(context)) || value ? true : "اختار نوع الخبر"),
+    }),
+    defineField({
+      name: "league",
+      title: "الدوري",
+      description: "المقال بيظهر في صفحة الدوري ده.",
+      type: "string",
+      options: { list: LEAGUE_OPTIONS },
+      hidden: ({ document, value }) => {
+        const d = (document ?? {}) as PostDoc;
+        return !value && !(isFootball(d) && d.footballType === "leagues");
+      },
+      validation: (r) => r.custom((value, context) => {
+        const d = doc(context);
+        return isFootball(d) && d.footballType === "leagues" && !value ? "اختار الدوري" : true;
+      }),
+    }),
+    defineField({
+      name: "team",
+      title: "الفريق",
+      description: "الفريق اللي التقييم أو التحليل بتاعه. لو مش من الفرق الكبرى اختار \"فرق أخرى\".",
+      type: "string",
+      options: { list: TEAM_OPTIONS },
+      hidden: ({ document, value }) => {
+        const d = (document ?? {}) as PostDoc;
+        return !value && !(isFootball(d) && (d.footballType === "ratings" || d.footballType === "analysis"));
+      },
+      validation: (r) => r.custom((value, context) => {
+        const d = doc(context);
+        return isFootball(d) && (d.footballType === "ratings" || d.footballType === "analysis") && !value ? "اختار الفريق" : true;
+      }),
+    }),
+    defineField({
+      name: "category",
+      title: "التصنيف القديم",
+      description: "من النظام القديم، موجود في المقالات القديمة بس. المقالات الجديدة مش محتاجاه.",
       type: "reference",
       to: [{ type: "category" }],
-      validation: (r) => r.required().error("لازم تختار تصنيف للمقال"),
+      hidden: ({ value }) => !value,
     }),
     defineField({
       name: "mainImage",
@@ -119,28 +174,6 @@ export const postType = defineType({
       validation: (r) => r.required(),
     }),
     defineField({
-      name: "league",
-      title: "الدوري",
-      description: "الدوري اللي المقال بيخصه. صفحات الدوريات بتتبني من الحقل ده.",
-      type: "string",
-      options: {
-        list: [
-          { title: "الدوري المصري", value: "egypt" },
-          { title: "الدوري السعودي", value: "saudi" },
-          { title: "الدوري التركي", value: "turkey" },
-          { title: "الدوري الإنجليزي الممتاز", value: "england" },
-          { title: "الدوري الإسباني", value: "spain" },
-          { title: "الدوري الإيطالي", value: "italy" },
-          { title: "الدوري الألماني", value: "germany" },
-          { title: "الدوري الفرنسي", value: "france" },
-          { title: "الدوري البرازيلي", value: "brazil" },
-          { title: "الدوري الأرجنتيني", value: "argentina" },
-          { title: "الدوري الأمريكي", value: "usa" },
-          { title: "البطولات الأفريقية", value: "africa" },
-        ],
-      },
-    }),
-    defineField({
       name: "body",
       title: "نص المقال",
       type: "array",
@@ -162,10 +195,12 @@ export const postType = defineType({
     { title: "الأحدث", name: "publishedDesc", by: [{ field: "publishedAt", direction: "desc" }] },
   ],
   preview: {
-    select: { title: "title", category: "category.title", media: "mainImage" },
-    prepare: ({ title, category, media }) => ({
+    select: { title: "title", section: "section", footballType: "footballType", league: "league", team: "team", categorySlug: "category.slug.current", media: "mainImage" },
+    prepare: ({ title, section, footballType, league, team, categorySlug, media }) => ({
       title,
-      subtitle: category ? `📁 ${category}` : "⚠️ من غير تصنيف",
+      subtitle: section || categorySlug
+        ? `📁 ${kindLabel(classifyPost({ title: title ?? "", section, footballType, league, team, category: categorySlug ? { slug: categorySlug } : null }))}`
+        : "⚠️ من غير تصنيف",
       media,
     }),
   },

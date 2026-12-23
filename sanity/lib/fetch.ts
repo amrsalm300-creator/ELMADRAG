@@ -10,6 +10,7 @@ import {
   LATEST_POSTS_QUERY,
   MATCH_DAY_QUERY,
   MATCH_BY_PROVIDER_ID_QUERY,
+  MOST_VIEWED_POSTS_QUERY,
   PUBLISHED_PREVIEWS_QUERY,
   SITEMAP_QUERY,
   MATCH_DAYS_IN_MONTH_QUERY,
@@ -211,6 +212,12 @@ export const searchPosts = (query: string) => {
 
 export const getCategoryWithPosts = (slug: string) =>
   sanityFetch<CategoryWithPosts | null>(CATEGORY_WITH_POSTS_QUERY, { slug }, null);
+
+export type MostViewedPost = { count: number; post: PostCard };
+
+/** المشاهدات بتتغير طول الوقت، فالكاش بيتجدد كل كام دقيقة من غير ما يستنى Webhook. */
+export const getMostViewedPosts = (limit = 5) =>
+  sanityFetch<MostViewedPost[]>(MOST_VIEWED_POSTS_QUERY, { limit }, []);
 
 export const getPost = (slug: string) => sanityFetch<Post | null>(POST_QUERY, { slug }, null);
 

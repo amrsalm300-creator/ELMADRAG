@@ -71,3 +71,30 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .match-ticker-track { animation: none; }
 }
+
+/* شريط الأخبار المتحرك في الرئيسية: الكروت بتتحرك أفقي، وبتقف لما الماوس أو الكيبورد ييجي عليها. */
+@keyframes news-ticker-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(50%, 0, 0); }
+}
+
+.news-ticker-track {
+  width: max-content;
+  animation: news-ticker-scroll var(--ticker-duration, 60s) linear infinite;
+  will-change: transform;
+}
+
+.news-ticker-viewport:hover .news-ticker-track,
+.news-ticker-viewport:focus-within .news-ticker-track {
+  animation-play-state: paused;
+}
+
+.news-ticker-viewport {
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track { animation: none; }
+  .news-ticker-viewport { overflow-x: auto; mask-image: none; }
+  .news-ticker-track [data-ticker-copy] { display: none; }
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -9,6 +10,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { arabicTeamName, dateInCairo, matchTimeFormatter } from "@/lib/match-day";
 import { groupByLeague } from "@/lib/match-leagues";
 import { getMatchDay, getMatchDaysInMonth, getPublishedPreviews } from "@/sanity/lib/fetch";
+import { urlFor } from "@/sanity/lib/image";
+import type { MatchDayItem } from "@/lib/match-day";
 
 export const metadata: Metadata = pageMetadata({ title: "المباريات: النتائج والمواعيد | المدرج", path: "/matches" });
 
@@ -104,17 +107,43 @@ async function MatchesByDay({ searchParams }: { searchParams: Promise<{ date?: s
   </div>;
 }
 
+const previewDate = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" });
+
+/** كارت معاينة: الصورة البارزة وعليها البطولة، وتحتها العنوان والفريقين والميعاد والقنوات. */
+function PreviewCard({ match }: { match: MatchDayItem }) {
+  const home = arabicTeamName(match.homeTeam);
+  const away = arabicTeamName(match.awayTeam);
+  const channels = (match.previewChannels ?? []).map((entry) => entry.channel).filter(Boolean).join(" · ");
+  return <li>
+    <Link href={`/matches/${encodeURIComponent(match.providerEventId)}/preview`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface-raised transition-colors hover:border-lime">
+      <span className="relative block aspect-video w-full overflow-hidden">
+        {match.previewImage?.asset ? (
+          <Image src={urlFor(match.previewImage).width(800).height(450).url()} alt={match.previewImageAlt ?? ""} fill sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <span className="pitch-placeholder flex h-full w-full items-center justify-center p-3 text-center font-display text-xl text-white">{home} × {away}</span>
+        )}
+        {match.competition && <span className="absolute top-2 start-2 rounded-md bg-lime px-2 py-0.5 text-[11px] font-bold text-on-lime shadow">{match.competition}</span>}
+      </span>
+      <span className="flex flex-1 flex-col gap-1.5 p-3">
+        <span className="line-clamp-2 font-bold leading-snug group-hover:text-lime">{match.previewTitle}</span>
+        <span className="text-xs text-ink-muted">{home} × {away}</span>
+        <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-[11px] text-ink-muted">
+          <time dateTime={match.kickoffAt} className="font-bold text-ink">{previewDate.format(new Date(match.kickoffAt))} · {matchTimeFormatter.format(new Date(match.kickoffAt))}</time>
+          {channels && <span>📺 {channels}</span>}
+        </span>
+      </span>
+    </Link>
+  </li>;
+}
+
 async function PublishedPreviews() {
   await connection();
   const previews = await getPublishedPreviews(30);
   if (previews.length === 0) return null;
-  return <section className="w-full space-y-2" aria-label="معاينات المباريات">
+  return <section className="w-full space-y-3" aria-label="معاينات المباريات">
     <h2 className="font-display text-2xl text-lime">معاينات المباريات</h2>
-    <ul className="rounded-xl border border-line bg-surface-raised">
-      {previews.map((match) => <li key={match._id} className="border-b border-line/60 px-3 py-2 last:border-0">
-        <Link href={`/matches/${encodeURIComponent(match.providerEventId)}/preview`} className="text-sm font-bold text-lime hover:underline">{match.previewTitle}</Link>
-        <span className="text-xs text-ink-muted"> · {arabicTeamName(match.homeTeam)} × {arabicTeamName(match.awayTeam)} · {matchTimeFormatter.format(new Date(match.kickoffAt))} بتوقيت القاهرة</span>
-      </li>)}
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {previews.map((match) => <PreviewCard key={match._id} match={match} />)}
     </ul>
   </section>;
 }

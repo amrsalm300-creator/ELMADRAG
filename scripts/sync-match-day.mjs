@@ -38,9 +38,10 @@ const competitionNames = new Map([
   ["CAF Confederation Cup", "كأس الكونفدرالية الأفريقية"],
   ["UEFA Champions League", "دوري أبطال أوروبا"],
   ["UEFA Europa League", "الدوري الأوروبي"],
+  ["Italian Supercoppa", "كأس السوبر الإيطالي"],
 ]);
 
-const supportedCompetition = /Premier League|LALIGA|Bundesliga|Serie A|Ligue 1|Saudi Pro League|Super Lig|Egypt|Brazil|Argentina|CAF|UEFA|Champions League|Europa League|Copa|Coupe|Cup|Intercontinental/i;
+const supportedCompetition = /Premier League|LALIGA|Bundesliga|Serie A|Ligue 1|Saudi Pro League|Super Lig|Egypt|Brazil|Argentina|CAF|UEFA|Champions League|Europa League|Copa|Coupe|Cup|Supercoppa|Intercontinental/i;
 
 function shiftDay(isoDay, offset) {
   const date = new Date(`${isoDay}T00:00:00.000Z`);

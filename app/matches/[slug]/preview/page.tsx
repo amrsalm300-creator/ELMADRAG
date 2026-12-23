@@ -10,7 +10,9 @@ import { bodyComponents } from "@/components/Articles";
 import { ChevronLeft } from "@/components/Icons";
 import { arabicSlug, matchTimeFormatter, type MatchDayItem } from "@/lib/match-day";
 import { leagueForCompetition } from "@/lib/leagues";
-import { getMatchByProviderId } from "@/sanity/lib/fetch";
+import { postSideItem, SidePostList, WithSidebars, type SideItem } from "@/components/SidePostList";
+import { filterByKind } from "@/lib/taxonomy";
+import { getLatestPosts, getMatchByProviderId, getPublishedPreviews } from "@/sanity/lib/fetch";
 import { urlFor } from "@/sanity/lib/image";
 
 const fullDate = new Intl.DateTimeFormat("ar-EG", {
@@ -151,13 +153,44 @@ async function PreviewArticle({ params }: { params: Promise<{ slug: string }> })
   </article>;
 }
 
+const SIDE_COUNT = 5;
+
+function previewSideItem(match: MatchDayItem): SideItem {
+  return {
+    key: match._id,
+    href: `/matches/${encodeURIComponent(match.providerEventId)}/preview`,
+    title: match.previewTitle ?? `${match.homeTeam} × ${match.awayTeam}`,
+    image: match.previewImage?.asset ? urlFor(match.previewImage).width(240).height(135).url() : undefined,
+    imageAlt: match.previewImageAlt,
+    meta: `${match.competition} · ${matchTimeFormatter.format(new Date(match.kickoffAt))}`,
+    dateTime: match.kickoffAt,
+  };
+}
+
+/** يمين: أحدث المقالات. شمال: معاينات مباريات تانية والتقييمات. */
+async function PreviewWithSidebars({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [posts, previews] = await Promise.all([getLatestPosts(200), getPublishedPreviews(30)]);
+  const otherPreviews = previews.filter((match) => match.providerEventId !== slug).slice(-SIDE_COUNT).reverse();
+  const ratings = filterByKind(posts, { section: "football", type: "ratings" }).slice(0, SIDE_COUNT);
+  return <WithSidebars
+    right={<SidePostList title="أحدث المقالات" href="/articles" items={posts.slice(0, SIDE_COUNT).map(postSideItem)} />}
+    left={<>
+      <SidePostList title="معاينات تانية" href="/matches" items={otherPreviews.map(previewSideItem)} />
+      <SidePostList title="التقييمات" href="/articles?type=ratings" items={ratings.map(postSideItem)} />
+    </>}
+  >
+    <PreviewArticle params={params} />
+  </WithSidebars>;
+}
+
 export default function PreviewPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <>
       <SiteHeader active="/matches" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-2">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-2">
         <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل المعاينة...</p>}>
-          <PreviewArticle params={params} />
+          <PreviewWithSidebars params={params} />
         </Suspense>
       </main>
       <SiteFooter />

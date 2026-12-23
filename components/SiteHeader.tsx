@@ -2,16 +2,23 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { CalendarIcon, HomeIcon, SearchIcon } from "./Icons";
 import { TodayDate } from "./TodayDate";
+import { MobileMenu } from "./MobileMenu";
+import { Salawat } from "./Salawat";
 import { nav } from "@/lib/sample-data";
 
 /** active: رابط الصفحة الحالية علشان يتلوّن في القائمة. */
 export function SiteHeader({ active = "/" }: { active?: string }) {
   return (
-    <header id="top" className="stadium-glow">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pt-5 pb-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
-        <div className="hidden items-center gap-2 text-xs text-ink-muted md:flex">
-          <CalendarIcon className="size-4 text-lime" />
-          <TodayDate />
+    <header id="top" className="stadium-glow relative">
+      {/* على الموبايل: زرار القائمة يمين واللوجو في النص. على الكمبيوتر: التاريخ واللوجو. */}
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-5 pb-4 md:gap-4">
+        <MobileMenu items={nav} active={active} />
+        <div className="hidden max-w-sm flex-col items-start gap-3 md:flex">
+          <span className="flex items-center gap-2 text-xs text-ink-muted">
+            <CalendarIcon className="size-4 text-lime" />
+            <TodayDate />
+          </span>
+          <Salawat />
         </div>
         <Link href="/" aria-label="المدرج، الرئيسية">
           <Logo size="lg" priority />
@@ -19,7 +26,11 @@ export function SiteHeader({ active = "/" }: { active?: string }) {
         <div className="hidden md:block" aria-hidden="true" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-4">
+      <div className="mx-auto max-w-6xl px-4 pb-4 md:hidden">
+        <Salawat className="text-center" />
+      </div>
+
+      <div className="mx-auto hidden max-w-6xl px-4 pb-4 md:block">
         <nav
           aria-label="القائمة الرئيسية"
           className="flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-surface-raised/80 p-1.5"
@@ -55,21 +66,6 @@ export function SiteHeader({ active = "/" }: { active?: string }) {
             </button>
           </form>
         </nav>
-        <form action="/search" method="get" role="search" className="mt-2 flex items-center gap-1 rounded-xl border border-line bg-surface-raised p-1.5 md:hidden">
-          <label htmlFor="header-search-mobile" className="sr-only">ابحث في عناوين المقالات</label>
-          <input
-            id="header-search-mobile"
-            name="q"
-            type="search"
-            maxLength={80}
-            placeholder="بحث المقالات"
-            className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-ink-muted"
-          />
-          <button type="submit" className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-lime px-3 py-2 text-sm font-bold text-on-lime">
-            <SearchIcon className="size-4" />
-            بحث
-          </button>
-        </form>
       </div>
     </header>
   );

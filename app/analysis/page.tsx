@@ -4,32 +4,31 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { PostsPager, pageFromParam } from "@/components/PostsPager";
+import { FootballNav } from "@/components/FootballNav";
+import { KindArticles } from "@/components/KindArticles";
 import { SectionTitle } from "@/components/ui";
-import { getPostsCount, getPostsPage } from "@/sanity/lib/fetch";
+import { teamTitle } from "@/lib/taxonomy";
 
 export const metadata: Metadata = pageMetadata({ title: "التحليل | المدرج", description: "تحليل المباريات: قراءة في أداء الفرق واللاعبين بعد كل مباراة.", path: "/analysis" });
 
-const PAGE_SIZE = 24;
-
-async function AnalysisList({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const { page: pageParam } = await searchParams;
+async function AnalysisList({ searchParams }: { searchParams: Promise<{ page?: string; team?: string }> }) {
+  const params = await searchParams;
   await connection();
-  const ANALYSIS_CATEGORIES = ["matches", "analysis"];
-  const total = await getPostsCount(ANALYSIS_CATEGORIES);
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = pageFromParam(pageParam, pageCount);
-  const posts = await getPostsPage((page - 1) * PAGE_SIZE, page * PAGE_SIZE, ANALYSIS_CATEGORIES);
-  const format = new Intl.NumberFormat("ar-EG");
+  const team = teamTitle(params.team ?? null) ? params.team! : null;
   return <>
-    <SectionTitle>التحليل</SectionTitle>
+    <SectionTitle>{team ? `التحليل · ${teamTitle(team)}` : "التحليل"}</SectionTitle>
     <p className="text-sm text-ink-muted">تحليل المباريات: قراءة في أداء الفريقين واللاعبين بعد صافرة النهاية، بمصدر لكل رقم.</p>
-    <p className="text-xs text-ink-muted">{format.format(total)} تحليل منشور · صفحة {format.format(page)} من {format.format(pageCount)}</p>
-    <PostsPager posts={posts} page={page} pageCount={pageCount} basePath="/analysis" empty="لسه مفيش تحليلات منشورة." />
+    <FootballNav type="analysis" team={team} />
+    <KindArticles
+      filter={{ section: "football", type: "analysis", team }}
+      page={params.page}
+      basePath={team ? `/analysis?team=${team}` : "/analysis"}
+      empty="لسه مفيش تحليلات منشورة هنا."
+    />
   </>;
 }
 
-export default function AnalysisPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default function AnalysisPage({ searchParams }: { searchParams: Promise<{ page?: string; team?: string }> }) {
   return <>
     <SiteHeader active="/analysis" />
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 pb-10">

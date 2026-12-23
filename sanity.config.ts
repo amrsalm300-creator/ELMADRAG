@@ -18,13 +18,18 @@ export default defineConfig({
     templates: (prev) => [
       ...prev,
       {
-        id: "post-by-category",
-        title: "مقال في تصنيف",
+        // لما تعمل مقال جديد من جوه قسم في القائمة الجانبية، التصنيف بيتملى لوحده.
+        id: "post-in-section",
+        title: "مقال في قسم",
         schemaType: "post",
-        parameters: [{ name: "categoryId", type: "string" }],
-        value: ({ categoryId }: { categoryId: string }) => ({
-          category: { _type: "reference", _ref: categoryId },
-        }),
+        parameters: [
+          { name: "section", type: "string" },
+          { name: "footballType", type: "string" },
+          { name: "league", type: "string" },
+          { name: "team", type: "string" },
+        ],
+        value: (params: { section?: string; footballType?: string; league?: string; team?: string }) =>
+          Object.fromEntries(Object.entries(params).filter(([, value]) => Boolean(value))),
       },
     ],
   },

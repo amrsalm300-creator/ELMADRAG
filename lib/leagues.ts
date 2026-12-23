@@ -1,5 +1,6 @@
 import { arabicTeamName } from "@/lib/match-day";
 import type { MatchDayItem, PostCard } from "@/sanity/lib/types";
+import { classifyPost } from "@/lib/taxonomy";
 
 export type LeagueDef = {
   slug: string;
@@ -65,6 +66,7 @@ export function postsByLeague(posts: PostCard[], matches: MatchDayItem[]) {
   const teamCompetitions = teamLeagueMap(matches);
   const grouped = new Map<string, PostCard[]>(leagueDefs.map((league) => [league.slug, []]));
   for (const post of posts) {
+    if (classifyPost(post).section !== "football") continue;
     // الحقل الصريح الأول، ومطابقة العنوان كاحتياطي للمقالات القديمة اللي اتكتبت قبل الحقل.
     const slug = post.league && grouped.has(post.league) ? post.league : leagueSlugForPost(post, teamCompetitions);
     if (slug) grouped.get(slug)?.push(post);

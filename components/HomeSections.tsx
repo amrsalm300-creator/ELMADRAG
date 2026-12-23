@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { ArticleCard, formatDate } from "./Articles";
+import { formatDate } from "./Articles";
 import { Card, SectionTitle } from "./ui";
 import { TrophyIcon } from "./Icons";
 import { StandingsTable } from "./StandingsTable";
-import type { CategoryWithPosts, PostCard, PublishedStandings as PublishedStandingsData } from "@/sanity/lib/types";
+import { NewsTicker, type TickerItem } from "./NewsTicker";
+import { urlFor } from "@/sanity/lib/image";
+import { classifyPost, filterByKind, kindLabel, type KindFilter } from "@/lib/taxonomy";
+import type { PostCard, PublishedStandings as PublishedStandingsData } from "@/sanity/lib/types";
 
 export function Standings({ data }: { data: PublishedStandingsData | null }) {
   if (!data) return null;
@@ -38,38 +41,42 @@ export function Standings({ data }: { data: PublishedStandingsData | null }) {
   );
 }
 
-export function HomeEditorial({ posts, categories }: { posts: PostCard[]; categories: CategoryWithPosts[] }) {
-  const populatedCategories = categories.filter((category) => category.posts.length > 0);
-  if (posts.length === 0 && populatedCategories.length === 0) return null;
+/** كارت المقال جوه شريط الأخبار: الصورة البارزة، والتصنيف (زي "التقييمات · الأهلي")، والتاريخ. */
+export function postTickerItem(post: PostCard): TickerItem {
+  return {
+    key: post._id,
+    href: `/articles/${post.slug}`,
+    title: post.title,
+    image: post.mainImage?.asset ? urlFor(post.mainImage).width(640).height(360).url() : undefined,
+    imageAlt: post.mainImage?.alt,
+    label: kindLabel(classifyPost(post)),
+    meta: formatDate(post.publishedAt),
+  };
+}
 
+const ROWS: { title: string; href: string; filter: KindFilter; empty: string }[] = [
+  { title: "أخبار الكرة", href: "/articles?type=news", filter: { section: "football", type: "news" }, empty: "لسه مفيش أخبار منشورة." },
+  { title: "التقييمات", href: "/articles?type=ratings", filter: { section: "football", type: "ratings" }, empty: "أول ما تنزل تقييمات هتظهر هنا." },
+  { title: "الدوريات", href: "/articles?type=leagues", filter: { section: "football", type: "leagues" }, empty: "أول ما تنزل مقالات الدوريات هتظهر هنا." },
+  { title: "التحليل", href: "/analysis", filter: { section: "football", type: "analysis" }, empty: "أول ما تنزل تحليلات هتظهر هنا." },
+  { title: "الألعاب الأخرى", href: "/other-sports", filter: { section: "other" }, empty: "أول ما تنزل مقالات الألعاب الأخرى هتظهر هنا." },
+];
+
+const PER_ROW = 12;
+
+/** كل تصنيف في شريط أخبار متحرك لوحده بالصور البارزة. */
+export function HomeEditorial({ posts }: { posts: PostCard[] }) {
   return (
     <div className="space-y-6">
-      {populatedCategories.map((category) => (
-        <section key={category._id} aria-labelledby={`home-category-${category.slug}`} className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 id={`home-category-${category.slug}`} className="font-display text-2xl text-lime">
-              {category.title}
-            </h2>
-            <Link href={`/category/${category.slug}`} className="text-sm font-bold text-lime hover:underline">
-              كل المقالات
-            </Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {category.posts.slice(0, 3).map((post) => <ArticleCard key={post._id} post={post} />)}
-          </div>
-        </section>
+      {ROWS.map((row) => (
+        <NewsTicker
+          key={row.title}
+          title={row.title}
+          href={row.href}
+          empty={row.empty}
+          items={filterByKind(posts, row.filter).slice(0, PER_ROW).map(postTickerItem)}
+        />
       ))}
-      {posts.length > 0 && (
-        <section aria-labelledby="home-latest-heading" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 id="home-latest-heading" className="font-display text-2xl text-lime">أحدث المقالات</h2>
-            <Link href="/articles" className="text-sm font-bold text-lime hover:underline">كل المقالات</Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {posts.map((post) => <ArticleCard key={post._id} post={post} />)}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

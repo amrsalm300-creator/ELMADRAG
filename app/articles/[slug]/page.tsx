@@ -1,14 +1,50 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { pageMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleGrid, ArticleView } from "@/components/Articles";
 import { SectionTitle } from "@/components/ui";
-import { getPost, getPostSlugs } from "@/sanity/lib/fetch";
+import { ViewTracker } from "@/components/ViewTracker";
+import { postSideItem, SidePostList, WithSidebars } from "@/components/SidePostList";
+import { getLatestPosts, getPost, getPostSlugs } from "@/sanity/lib/fetch";
+import { classifyPost, filterByKind, FOOTBALL_TYPES, type FootballType } from "@/lib/taxonomy";
+import type { PostCard } from "@/sanity/lib/types";
 import { urlFor } from "@/sanity/lib/image";
 
 const PLACEHOLDER = "__placeholder__";
+
+/** عدد المقالات في كل قايمة جانبية، وحجم المقالات اللي بنختار منها. */
+const SIDE_COUNT = 5;
+const SIDE_POOL = 200;
+
+/** التصنيفات اللي بتظهر في الشريط الشمال، بالترتيب. تصنيف المقال نفسه بيتشال علشان مايتكررش. */
+const SIDE_TYPES: FootballType[] = ["ratings", "analysis", "news"];
+
+function sideLists(posts: PostCard[], current: PostCard) {
+  const others = posts.filter((item) => item._id !== current._id);
+  const currentType = classifyPost(current).type;
+  const categories = SIDE_TYPES.filter((type) => type !== currentType).slice(0, 2).map((type) => {
+    const meta = FOOTBALL_TYPES.find((item) => item.value === type)!;
+    return { title: meta.title, href: meta.href, posts: filterByKind(others, { section: "football", type }).slice(0, SIDE_COUNT) };
+  });
+  return { latest: others.slice(0, SIDE_COUNT), categories };
+}
+
+/*
+ * القوايم الجانبية بتيجي من getLatestPosts، وده كاش قصير (cacheLife "seconds") فمابيدخلش في الصفحة الجاهزة.
+ * علشان كده كل قايمة جوه Suspense لوحدها: المقال نفسه بيفضل جاهز ويظهر فورًا، والقوايم بتكمّل بعده.
+ */
+async function SideLatest({ current }: { current: PostCard }) {
+  const { latest } = sideLists(await getLatestPosts(SIDE_POOL), current);
+  return <SidePostList title="أحدث المقالات" href="/articles" items={latest.map(postSideItem)} />;
+}
+
+async function SideCategories({ current }: { current: PostCard }) {
+  const { categories } = sideLists(await getLatestPosts(SIDE_POOL), current);
+  return categories.map((list) => <SidePostList key={list.title} title={list.title} href={list.href} items={list.posts.map(postSideItem)} />);
+}
 
 export async function generateStaticParams() {
   const slugs = await getPostSlugs();
@@ -28,7 +64,8 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
   });
 }
 
-export default async function ArticlePage({ params }: PageProps<"/articles/[slug]">) {
+/** كل اللي معتمد على رابط المقال (params) هنا، جوه Suspense، علشان الهيدر والفوتر يفضلوا جاهزين ومشتركين بين كل المقالات. */
+async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]">["params"] }) {
   const { slug } = await params;
   if (slug === PLACEHOLDER) notFound();
 
@@ -37,15 +74,31 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
 
   return (
     <>
-      <SiteHeader active="/articles" />
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 pb-10">
+      <ViewTracker postId={post._id} />
+      <WithSidebars
+        right={<Suspense fallback={null}><SideLatest current={post} /></Suspense>}
+        left={<Suspense fallback={null}><SideCategories current={post} /></Suspense>}
+      >
         <ArticleView post={post} />
-        {post.related.length > 0 && (
-          <section className="space-y-4">
-            <SectionTitle>مقالات في نفس التصنيف</SectionTitle>
-            <ArticleGrid posts={post.related} empty="" />
-          </section>
-        )}
+      </WithSidebars>
+      {post.related.length > 0 && (
+        <section className="space-y-4">
+          <SectionTitle>مقالات في نفس التصنيف</SectionTitle>
+          <ArticleGrid posts={post.related} empty="" />
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function ArticlePage({ params }: PageProps<"/articles/[slug]">) {
+  return (
+    <>
+      <SiteHeader active="/articles" />
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 pb-10">
+        <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5 text-ink-muted">بنحمّل المقال...</p>}>
+          <ArticleContent params={params} />
+        </Suspense>
       </main>
       <SiteFooter />
     </>

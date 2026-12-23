@@ -7,12 +7,12 @@ import { HeroSlider } from "@/components/HeroSlider";
 import { HomeEditorial } from "@/components/HomeSections";
 import { StandingsGrid } from "@/components/StandingsGrid";
 import { HomeMatchesSection } from "@/components/HomeMatchesSection";
-import { OtherSportsSection } from "@/components/OtherSportsSection";
 import type { StandingsCardData } from "@/components/StandingsGrid";
 import { MatchesPanel } from "@/components/MatchesPanel";
 import { Newsletter } from "@/components/Newsletter";
 import { SiteFooter } from "@/components/SiteFooter";
-import { getCategories, getCategoryWithPosts, getLatestEgyptStandings, getLatestPosts, getMatchDay, getStandingsCards } from "@/sanity/lib/fetch";
+import { MostViewed } from "@/components/MostViewed";
+import { getLatestEgyptStandings, getLatestPosts, getMatchDay, getMostViewedPosts, getStandingsCards } from "@/sanity/lib/fetch";
 import { matchDayWindowDates } from "@/lib/match-day";
 import { PRIMARY_STANDINGS_KEYS, STANDINGS_COMPETITIONS } from "@/lib/standings";
 
@@ -65,20 +65,22 @@ async function PublishedStandings() {
 async function PublishedMatchesSection() {
   await connection();
   const dates = matchDayWindowDates();
-  const [today, tomorrow] = await Promise.all([getMatchDay(dates.today), getMatchDay(dates.tomorrow)]);
-  return <HomeMatchesSection today={today} tomorrow={tomorrow} />;
+  const [today, tomorrow, posts] = await Promise.all([getMatchDay(dates.today), getMatchDay(dates.tomorrow), getLatestPosts(HOME_POOL)]);
+  return <HomeMatchesSection today={today} tomorrow={tomorrow} posts={posts} />;
 }
 
-async function PublishedOtherSports() {
+async function PublishedMostViewed() {
   await connection();
-  const posts = await getLatestPosts(100);
-  return <OtherSportsSection posts={posts} />;
+  return <MostViewed items={await getMostViewedPosts(5)} />;
 }
+
+/** كفاية مقالات علشان كل شريط في الرئيسية يتملى، حتى التصنيفات اللي بتنزل قليل. */
+const HOME_POOL = 300;
 
 async function PublishedEditorial() {
-  const [posts, categories] = await Promise.all([getLatestPosts(6), getCategories()]);
-  const categoryFeeds = await Promise.all(categories.map((category) => getCategoryWithPosts(category.slug)));
-  return <HomeEditorial posts={posts} categories={categoryFeeds.filter((category) => category !== null)} />;
+  await connection();
+  const posts = await getLatestPosts(HOME_POOL);
+  return <HomeEditorial posts={posts} />;
 }
 
 const loadingPanel = (label: string) => (
@@ -102,20 +104,29 @@ export default function Home() {
           <HeroAndMatches />
         </Suspense>
 
-        <div className="space-y-6">
-          <Suspense fallback={loadingPanel("بنحمّل جدول الدوري...")}>
-            <PublishedStandings />
-          </Suspense>
-          <Suspense fallback={loadingPanel("بنحمّل المباريات بمواعيدها...")}>
-            <PublishedMatchesSection />
-          </Suspense>
-          <Suspense fallback={loadingPanel("بنحمّل المقالات...")}>
-            <PublishedEditorial />
-          </Suspense>
-          <Suspense fallback={loadingPanel("بنحمّل ألعاب أخرى...")}>
-            <PublishedOtherSports />
-          </Suspense>
+        {/* تحت الهيرو: الأكثر مشاهدة في عمود يمين بنفس عرض لوحة المباريات، وجنبه الترتيب ومواعيد المباريات. */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:[direction:ltr]">
+          <aside dir="rtl" className="lg:col-start-2 lg:row-start-1">
+            <div className="lg:sticky lg:top-4">
+              <Suspense fallback={loadingPanel("بنحمّل الأكثر مشاهدة...")}>
+                <PublishedMostViewed />
+              </Suspense>
+            </div>
+          </aside>
+          <div dir="rtl" className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+            <Suspense fallback={loadingPanel("بنحمّل جدول الدوري...")}>
+              <PublishedStandings />
+            </Suspense>
+            <Suspense fallback={loadingPanel("بنحمّل المباريات بمواعيدها...")}>
+              <PublishedMatchesSection />
+            </Suspense>
+          </div>
         </div>
+
+        {/* بعد مواعيد المباريات: شرايط الأخبار المتحركة بعرض الصفحة كله. */}
+        <Suspense fallback={loadingPanel("بنحمّل الأخبار...")}>
+          <PublishedEditorial />
+        </Suspense>
       </main>
       <Newsletter />
       <SiteFooter />

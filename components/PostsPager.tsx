@@ -8,7 +8,7 @@ import type { PostCard } from "@/sanity/lib/types";
  */
 export function PostsPager({ posts, page, pageCount, basePath, empty }: { posts: PostCard[]; page: number; pageCount: number; basePath: string; empty: string }) {
   const format = new Intl.NumberFormat("ar-EG");
-  const href = (target: number) => (target === 1 ? basePath : `${basePath}?page=${target}`);
+  const href = (target: number) => (target === 1 ? basePath : `${basePath}${basePath.includes("?") ? "&" : "?"}page=${target}`);
   const numbers = Array.from({ length: pageCount }, (_, index) => index + 1)
     .filter((number) => number === 1 || number === pageCount || Math.abs(number - page) <= 2);
   return <div className="space-y-4">

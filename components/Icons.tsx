@@ -71,3 +71,9 @@ export const socials = [
   { name: "إنستجرام", Icon: InstagramIcon },
   { name: "تيك توك", Icon: TiktokIcon },
 ];
+export const MenuIcon = (p: P) => (
+  <svg {...base(p)}><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
+);
+export const CloseIcon = (p: P) => (
+  <svg {...base(p)}><path d="M6 6l12 12" /><path d="M18 6 6 18" /></svg>
+);
