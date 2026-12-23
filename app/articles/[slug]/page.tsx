@@ -52,9 +52,6 @@ export async function generateStaticParams() {
   return slugs.length > 0 ? slugs : [{ slug: PLACEHOLDER }];
 }
 
-/** المقال اللي اتنشر بعد آخر بناء بيتولد وقت الطلب، مش 404 لحد البناء الجاي. */
-export const dynamicParams = true;
-
 export async function generateMetadata({ params }: PageProps<"/articles/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const post = slug === PLACEHOLDER ? null : await getPost(slug);
