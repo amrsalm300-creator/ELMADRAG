@@ -53,11 +53,16 @@ function AutoTicker({ items, day }: { items: MatchDayItem[]; day: DayKey }) {
   }
   if (items.length === 1) return <ul aria-label={labels[day]}><MatchRow match={items[0]} /></ul>;
 
+  // قايمة قصيرة (٤ ماتشات أو أقل): بتتعرض مرة واحدة، من غير لفة ولا نسخة تانية،
+  // عشان القارئ مايفتكرش إن فيه ماتشات أكتر من اللي موجودة.
+  if (items.length <= 4) {
+    return <ul aria-label={labels[day]}>{items.map((item) => <MatchRow key={item._id} match={item} />)}</ul>;
+  }
+
   // القايمة بتملى المساحة كلها: بنكرر المباريات لحد ما اللفة الواحدة تبقى أطول من أي ارتفاع للوحة،
   // فمايبانش فراغ تحت آخر مباراة.
   const rowHeight = 60;
-  // لو الماتشات قليلة، القايمة بتتعرض مرة واحدة: التكرار بيوهم القارئ إن فيه ماتشات أكتر.
-  const repeats = items.length <= 4 ? 1 : Math.max(1, Math.ceil(MIN_LOOP_ROWS / items.length));
+  const repeats = Math.max(1, Math.ceil(MIN_LOOP_ROWS / items.length));
   const loop = Array.from({ length: repeats }, () => items).flat();
   return (
     <div className="match-ticker-viewport absolute inset-0 overflow-hidden rounded-lg" aria-label={`${labels[day]}، قائمة تتحرك تلقائيًا`}>
