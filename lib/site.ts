@@ -1,15 +1,11 @@
 /**
- * عنوان الموقع في مكان واحد.
+ * عنوان الموقع في مكان واحد: https://elmadrag.com (من غير www).
  *
- * الترتيب: NEXT_PUBLIC_SITE_URL (بيتظبط على دومين Amr لما يتربط)، وبعده
- * VERCEL_PROJECT_PRODUCTION_URL اللي Vercel بيوفّره أوتوماتيك، وأخيرًا الدومين الحالي.
- * كل الروابط المطلقة (canonical، og:url، sitemap، robots) بتتبني من هنا،
- * فمش محتاج أي تعديل في الكود لما الدومين يتغيّر.
+ * NEXT_PUBLIC_SITE_URL بيغيّره لو احتجنا (مثلًا دومين تجريبي)، وإلا الدومين الرسمي.
+ * مش بنعتمد على رابط Vercel (elmadrag.vercel.app) علشان الروابط الأساسية (canonical)
+ * والـ sitemap والـ robots تشاور دايمًا على الدومين الرسمي، حتى في النسخ التجريبية.
  */
-const raw =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined) ??
-  "https://elmadrag.vercel.app";
+const raw = process.env.NEXT_PUBLIC_SITE_URL || "https://elmadrag.com";
 
 export const SITE_URL = raw.replace(/\/+$/u, "");
 

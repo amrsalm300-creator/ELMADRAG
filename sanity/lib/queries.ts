@@ -133,7 +133,8 @@ export const SITEMAP_QUERY = defineQuery(`{
   "categories": *[_type == "category" && defined(slug.current)] { "slug": slug.current },
   "teams": array::unique(*[_type == "playerMatch"].team),
   "players": array::unique(*[_type == "playerMatch"].playerId),
-  "matches": *[_type == "matchDay" && defined(providerEventId)].providerEventId
+  "matches": *[_type == "matchDay" && defined(providerEventId)].providerEventId,
+  "previews": *[_type == "matchDay" && previewPublished == true && defined(previewTitle) && defined(providerEventId)] { "id": providerEventId, "_updatedAt": _updatedAt }
 }`);
 
 export const POSTS_PAGE_QUERY = defineQuery(`

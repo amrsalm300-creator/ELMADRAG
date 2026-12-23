@@ -168,12 +168,13 @@ export type SitemapData = {
   posts: { slug: string; _updatedAt: string }[];
   categories: { slug: string }[];
   teams: (string | null)[];
+  previews: { id: string; _updatedAt: string }[];
   players: (string | null)[];
   matches: string[];
 };
 
 export const getSitemapData = () =>
-  sanityFetchLatest<SitemapData>(SITEMAP_QUERY, {}, { posts: [], categories: [], teams: [], players: [], matches: [] });
+  sanityFetchLatest<SitemapData>(SITEMAP_QUERY, {}, { posts: [], categories: [], teams: [], players: [], matches: [], previews: [] });
 
 const categoryFilter = (categories: string | string[] | null) =>
   categories === null ? null : Array.isArray(categories) ? categories : [categories];

@@ -47,8 +47,12 @@ export async function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="relative mx-auto flex max-w-6xl items-center justify-center px-4 py-4 text-sm text-ink-muted">
-          المدرج © {year} - جميع الحقوق محفوظة
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-center gap-1 px-14 py-4 text-center text-sm text-ink-muted">
+          <span>المدرج © {year} - جميع الحقوق محفوظة</span>
+          <span className="text-xs">
+            تصميم وتطوير{" "}
+            <a href="https://amrsalm.com/ar" target="_blank" rel="noopener" className="font-bold text-lime hover:underline" dir="ltr">amrsalm</a>
+          </span>
           <a
             href="#top"
             aria-label="ارجع لأول الصفحة"

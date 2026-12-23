@@ -22,7 +22,11 @@ const nextConfigWithRedirects: NextConfig = {
   ...nextConfig,
   async redirects() {
     // مفيش صفحة لكل رياضة لوحدها: أي رابط قديم بيروح لقسم «ألعاب أخرى».
-    return [{ source: "/other-sports/:sport", destination: "/other-sports", permanent: true }];
+    return [
+      { source: "/other-sports/:sport", destination: "/other-sports", permanent: true },
+      // الدومين الرسمي من غير www: أي رابط على www.elmadrag.com بيتحوّل لنفس الصفحة على elmadrag.com.
+      { source: "/:path*", has: [{ type: "host", value: "www.elmadrag.com" }], destination: "https://elmadrag.com/:path*", permanent: true },
+    ];
   },
 };
 
