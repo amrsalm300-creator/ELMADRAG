@@ -14,14 +14,14 @@ export type LeagueDef = {
 export const leagueDefs: LeagueDef[] = [
   { slug: "egypt", label: "الدوري المصري", competitions: ["الدوري المصري الممتاز", "الدوري المصري"], keywords: ["الدوري المصري"] },
   { slug: "saudi", label: "الدوري السعودي", competitions: ["الدوري السعودي", "دوري روشن"], keywords: ["الدوري السعودي", "روشن"] },
-  { slug: "brazil", label: "الدوري البرازيلي", competitions: ["الدوري البرازيلي الممتاز", "الدوري البرازيلي"], keywords: ["الدوري البرازيلي"] },
-  { slug: "argentina", label: "الدوري الأرجنتيني", competitions: ["الدوري الأرجنتيني"], keywords: ["الدوري الأرجنتيني"] },
+  { slug: "turkey", label: "الدوري التركي", competitions: ["الدوري التركي الممتاز"], keywords: ["الدوري التركي", "السوبر ليغ"] },
   { slug: "england", label: "الدوري الإنجليزي الممتاز", competitions: ["الدوري الإنجليزي الممتاز"], keywords: ["الدوري الإنجليزي", "البريميرليغ", "بريميرليج"] },
   { slug: "spain", label: "الدوري الإسباني", competitions: ["الدوري الإسباني"], keywords: ["الدوري الإسباني", "الليغا"] },
   { slug: "italy", label: "الدوري الإيطالي", competitions: ["الدوري الإيطالي"], keywords: ["الدوري الإيطالي", "الكالتشيو"] },
   { slug: "germany", label: "الدوري الألماني", competitions: ["الدوري الألماني"], keywords: ["الدوري الألماني", "البوندسليغا"] },
   { slug: "france", label: "الدوري الفرنسي", competitions: ["الدوري الفرنسي"], keywords: ["الدوري الفرنسي", "ليغ 1"] },
-  { slug: "turkey", label: "الدوري التركي", competitions: ["الدوري التركي الممتاز"], keywords: ["الدوري التركي", "السوبر ليغ"] },
+  { slug: "brazil", label: "الدوري البرازيلي", competitions: ["الدوري البرازيلي الممتاز", "الدوري البرازيلي"], keywords: ["الدوري البرازيلي"] },
+  { slug: "argentina", label: "الدوري الأرجنتيني", competitions: ["الدوري الأرجنتيني"], keywords: ["الدوري الأرجنتيني"] },
   { slug: "usa", label: "الدوري الأمريكي", competitions: ["الدوري الأمريكي"], keywords: ["الدوري الأمريكي", "MLS"] },
   { slug: "africa", label: "البطولات الأفريقية", competitions: ["دوري أبطال أفريقيا", "كأس الكونفدرالية الأفريقية"], keywords: ["أبطال أفريقيا", "الكونفدرالية", "أفريقيا"] },
 ];

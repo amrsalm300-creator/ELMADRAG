@@ -60,7 +60,9 @@ export const MATCH_BY_PROVIDER_ID_QUERY = defineQuery(`
     _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
     kickoffAt, status, homeScore, awayScore, liveMinute,
     providerUpdatedAt, sourceUrl,
-    previewPublished, previewTitle, previewBody, previewImage, previewImageAlt,
+    previewPublished, previewTitle, previewBody,
+    previewImage{"asset": {"_ref": asset._ref, "metadata": asset->metadata}, alt, hotspot, crop},
+    previewImageAlt,
     previewChannels[]{channel, commentator}
   }
 `);
@@ -69,7 +71,9 @@ export const PUBLISHED_PREVIEWS_QUERY = defineQuery(`
   *[_type == "matchDay" && previewPublished == true && defined(previewTitle)]
     | order(kickoffAt asc) [0...$limit] {
       _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
-      kickoffAt, status, previewTitle, previewImage, previewImageAlt,
+      kickoffAt, status, previewTitle,
+      previewImage{"asset": {"_ref": asset._ref, "metadata": asset->metadata}, alt, hotspot, crop},
+      previewImageAlt,
       previewChannels[]{channel, commentator}
     }
 `);

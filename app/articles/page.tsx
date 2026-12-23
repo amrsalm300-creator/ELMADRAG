@@ -7,7 +7,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballNav } from "@/components/FootballNav";
 import { KindArticles } from "@/components/KindArticles";
-import { SectionTitle } from "@/components/ui";
 import { footballTypeTitle, isFootballType, leagueTitle, teamTitle } from "@/lib/taxonomy";
 
 export const metadata: Metadata = pageMetadata({ title: "أخبار الكرة | المدرج", path: "/articles" });
@@ -30,8 +29,11 @@ async function PublishedArticles({ searchParams }: { searchParams: Promise<Param
 
   return (
     <>
-      <Link href="/articles/tomorrow-matches" className="block rounded-xl border border-line bg-surface-raised p-4 font-bold text-lime hover:bg-surface">مواعيد مباريات الغد بتوقيت القاهرة</Link>
-      <SectionTitle>{heading}</SectionTitle>
+      {/* رأس الصفحة: العنوان والاختصار في صف واحد، من غير بوكس كبير ولا مسافة ميتة. */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl text-lime">{heading}</h1>
+        <Link href="/articles/tomorrow-matches" className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-raised px-3 py-1.5 text-xs font-bold text-lime hover:bg-surface">مواعيد مباريات الغد ←</Link>
+      </header>
       <FootballNav type={type} team={team} league={league} />
       <KindArticles
         filter={{ section: "football", type, team, league }}

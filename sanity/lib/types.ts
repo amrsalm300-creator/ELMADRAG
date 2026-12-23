@@ -1,7 +1,7 @@
 import type { PortableTextBlock } from "next-sanity";
 
 export type SanityImage = {
-  asset?: { _ref: string };
+  asset?: { _ref: string; metadata?: { dimensions?: { width: number; height: number } } };
   alt?: string;
   hotspot?: unknown;
   crop?: unknown;

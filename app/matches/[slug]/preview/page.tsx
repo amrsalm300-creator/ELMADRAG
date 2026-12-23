@@ -83,17 +83,25 @@ async function PreviewArticle({ params }: { params: Promise<{ slug: string }> })
       <h1 className="font-display text-3xl leading-snug md:text-4xl">{match.previewTitle}</h1>
     </header>
 
-    {match.previewImage?.asset && (
-      <Image
-        src={urlFor(match.previewImage).width(1200).height(675).url()}
-        alt={match.previewImageAlt ?? ""}
-        width={1200}
-        height={675}
-        priority
-        sizes="(min-width: 768px) 768px, 100vw"
-        className="aspect-video w-full rounded-xl object-cover"
-      />
-    )}
+    {match.previewImage?.asset && (() => {
+      // الصورة بتتعرض بنسبتها هي، مش مقصوصة على 16:9:
+      // الكارت الأصلي 1200×630، وأي طلب بمقاس 16:9 كان بيقص 40 بكسل من كل ناحية
+      // فيقطع «موعد المباراة» والشعار. بنقرا مقاس الأصل من سانيتي ونعرضه كما هو.
+      const dims = match.previewImage.asset.metadata?.dimensions;
+      const width = 1200;
+      const height = dims?.width ? Math.round((width * dims.height) / dims.width) : 630;
+      return (
+        <Image
+          src={urlFor(match.previewImage).width(width).height(height).url()}
+          alt={match.previewImageAlt ?? ""}
+          width={width}
+          height={height}
+          priority
+          sizes="(min-width: 768px) 768px, 100vw"
+          className="h-auto w-full rounded-xl"
+        />
+      );
+    })()}
 
     <section className="grid gap-3 rounded-xl border border-line bg-surface-raised p-4 sm:grid-cols-2" aria-label="بيانات المباراة">
       <div>

@@ -15,6 +15,7 @@ import { MostViewed } from "@/components/MostViewed";
 import { getLatestEgyptStandings, getLatestPosts, getMatchDay, getMostViewedPosts, getStandingsCards } from "@/sanity/lib/fetch";
 import { matchDayWindowDates } from "@/lib/match-day";
 import { PRIMARY_STANDINGS_KEYS, STANDINGS_COMPETITIONS } from "@/lib/standings";
+import { isCuratedTeamName, resolveTeamName } from "@/lib/team-names";
 
 async function HeroAndMatches() {
   await connection();
@@ -28,7 +29,13 @@ async function HeroAndMatches() {
   return (
     <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:[direction:ltr]">
       <div dir="rtl"><HeroSlider posts={latestPosts} /></div>
-      <div dir="rtl"><MatchesPanel window={{ dates, yesterday, today, tomorrow }} /></div>
+      {/* البانل بيتقاس على ارتفاع الهيرو بالظبط: الخانة بتاخد ارتفاع الصف من الهيرو،
+          والبانل جواها مطلق فمش بيزود الصف طول، فمفيش مستطيل فاضي جنب الهيرو. */}
+      <div dir="rtl" className="relative">
+        <div className="lg:absolute lg:inset-0">
+          <MatchesPanel window={{ dates, yesterday, today, tomorrow }} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -43,13 +50,20 @@ async function PublishedStandings() {
   }
   const items: StandingsCardData[] = STANDINGS_COMPETITIONS.map((competition) => {
     const source = latest.get(competition.key);
-    const rows = source?.leagueTable?.filter((row) => row.team) ?? [];
+    // أسماء الأندية اللاتينية بتتحول للعربي من قاموس team-names، واللي أصله عربي بيفضل زي ما هو.
+    const rows = (source?.leagueTable?.filter((row) => row.team) ?? []).map((row) => ({
+      ...row,
+      team: /[A-Za-z]/.test(row.team ?? "") && isCuratedTeamName(row.team as string, competition.name)
+        ? resolveTeamName(row.team as string, competition.name)
+        : row.team,
+    }));
     if (competition.key === "egypt" && rows.length === 0 && egyptFallback) {
-      return { key: competition.key, name: competition.name, rows: egyptFallback.rows, source: egyptFallback.sourceName, sourceUrl: egyptFallback.sourceUrl, updatedAt: egyptFallback.publishedAt.slice(0, 10), articleSlug: egyptFallback.slug };
+      return { key: competition.key, name: competition.name, logo: competition.logo, rows: egyptFallback.rows, source: egyptFallback.sourceName, sourceUrl: egyptFallback.sourceUrl, updatedAt: egyptFallback.publishedAt.slice(0, 10), articleSlug: egyptFallback.slug };
     }
     return {
       key: competition.key,
       name: competition.name,
+      logo: competition.logo,
       rows,
       source: source?.standingsSource ?? undefined,
       sourceUrl: source?.standingsSourceUrl ?? undefined,

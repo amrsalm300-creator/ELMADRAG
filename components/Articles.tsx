@@ -6,7 +6,7 @@ import type { Category, Post, PostCard } from "@/sanity/lib/types";
 import { ChevronLeft } from "./Icons";
 import { BidiSafeTitle } from "./BidiSafeTitle";
 import { Tag } from "./ui";
-import { classifyPost, kindHref, kindLabel } from "@/lib/taxonomy";
+import { classifyPost, gridForCount, isSectionCategory, kindHref, kindLabel, OTHER_SPORTS_HREF, OTHER_SPORTS_TITLE } from "@/lib/taxonomy";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
 
@@ -28,13 +28,14 @@ function Cover({ post, sizes, className }: { post: PostCard; sizes: string; clas
   );
 }
 
-export function ArticleCard({ post }: { post: PostCard }) {
+/** wide: لما يبقى فيه كارت واحد بس، بياخد الصف كله بالعرض بدل ما يسيب فراغ جنبه. */
+export function ArticleCard({ post, wide = false }: { post: PostCard; wide?: boolean }) {
   const kind = classifyPost(post);
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface-raised">
+    <article className={`group flex overflow-hidden rounded-xl border border-line bg-surface-raised ${wide ? "flex-col sm:flex-row" : "flex-col"}`}>
       {post.mainImage?.asset && (
-        <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true">
-          <Cover post={post} sizes="(min-width: 1024px) 360px, 100vw" className="aspect-video w-full" />
+        <Link href={`/articles/${post.slug}`} prefetch={true} tabIndex={-1} aria-hidden="true" className={wide ? "sm:w-2/5 sm:shrink-0" : ""}>
+          <Cover post={post} sizes={wide ? "(min-width: 640px) 440px, 100vw" : "(min-width: 1024px) 360px, 100vw"} className="aspect-video w-full object-cover" />
         </Link>
       )}
       <div className="flex flex-1 flex-col items-start gap-2 p-4">
@@ -60,9 +61,9 @@ export function ArticleGrid({ posts, empty }: { posts: PostCard[]; empty: string
     return <p className="rounded-xl border border-line bg-surface-raised p-8 text-center text-ink-muted">{empty}</p>;
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className={gridForCount(posts.length)}>
       {posts.map((p) => (
-        <ArticleCard key={p._id} post={p} />
+        <ArticleCard key={p._id} post={p} wide={posts.length === 1} />
       ))}
     </div>
   );
@@ -79,7 +80,7 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
       >
         الكل
       </Link>
-      {categories.map((c) => (
+      {categories.filter((c) => isSectionCategory(c.slug)).map((c) => (
         <Link
           key={c._id}
           href={`/category/${c.slug}`}
@@ -90,6 +91,14 @@ export function CategoryNav({ categories, active }: { categories: Category[]; ac
           {typeof c.count === "number" && <span className="ms-1.5 text-xs opacity-70">({c.count})</span>}
         </Link>
       ))}
+      {/* كل الرياضات غير الكورة في قسم واحد. */}
+      <Link
+        href={OTHER_SPORTS_HREF}
+        aria-current={active === "other-sports" ? "page" : undefined}
+        className={`${base} ${active === "other-sports" ? "bg-lime font-bold text-on-lime" : "hover:text-lime"}`}
+      >
+        {OTHER_SPORTS_TITLE}
+      </Link>
     </nav>
   );
 }

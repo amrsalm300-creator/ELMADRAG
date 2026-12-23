@@ -86,7 +86,7 @@ export function MatchesPanel({ window }: { window: MatchDayWindow }) {
     : "";
 
   return (
-    <aside className="flex h-full min-h-[320px] flex-col rounded-xl border border-line bg-surface-raised p-3 md:p-4" aria-label="مباريات اليوم والأمس وغدًا">
+    <aside className="flex h-full min-h-[320px] flex-col overflow-hidden rounded-xl border border-line bg-surface-raised p-3 md:p-4" aria-label="مباريات اليوم والأمس وغدًا">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-lg text-lime">
           <span aria-hidden="true" className="text-xl">⚽</span>{labels[day]}

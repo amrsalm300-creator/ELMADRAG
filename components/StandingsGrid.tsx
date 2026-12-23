@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -8,6 +9,8 @@ export type StandingsCardRow = { position?: number; team?: string; played?: numb
 export type StandingsCardData = {
   key: string;
   name: string;
+  /** شعار الدوري من public/brand/leagues. */
+  logo?: string;
   rows: StandingsCardRow[];
   source?: string;
   sourceUrl?: string;
@@ -18,6 +21,20 @@ export type StandingsCardData = {
 const number = new Intl.NumberFormat("ar-EG");
 const dates = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
 
+/** آخر جولة اتلعبت في الجدول = أكبر عدد مباريات لأي فريق. محسوبة من الجدول نفسه، مش من تخمين. */
+function roundLabel(rows: StandingsCardRow[]): string | null {
+  const played = rows.reduce((max, row) => Math.max(max, row.played ?? 0), 0);
+  if (!played) return null;
+  if (played === 1) return "بعد جولة واحدة";
+  if (played === 2) return "بعد جولتين";
+  if (played <= 10) return `بعد ${number.format(played)} جولات`;
+  return `بعد ${number.format(played)} جولة`;
+}
+
+function LeagueLogo({ card, size }: { card: StandingsCardData; size: number }) {
+  return card.logo ? <Image src={card.logo} alt={`شعار ${card.name}`} width={size} height={size} className="shrink-0 object-contain" style={{ height: size, width: "auto", maxWidth: size * 1.5 }} /> : null;
+}
+
 const panelId = (key: string) => `standings-panel-${key}`;
 
 /** البطاقة نفسها زرار ثابت مكانه: الجدول بيظهر في لوحة تحت الشبكة، فالبطايق مابتتحركش ولا بتتداخل. */
@@ -26,11 +43,12 @@ function StandingsCard({ card, selected, onToggle }: { card: StandingsCardData; 
   return <div className={`h-full rounded-xl border p-3 transition-colors hover:border-lime ${selected ? "border-lime bg-surface" : "border-line bg-surface-raised"}`}>
     <button type="button" onClick={onToggle} aria-expanded={selected} aria-controls={panelId(card.key)} className="block w-full cursor-pointer text-start">
       <span className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 font-display text-base text-lime">
+        <span className="flex min-w-0 items-center gap-2 font-display text-base text-lime">
           <span aria-hidden="true" className={`text-xs text-ink-muted transition-transform ${selected ? "rotate-180" : ""}`}>▾</span>
-          {card.name}
+          <LeagueLogo card={card} size={28} />
+          <span className="min-w-0 truncate">{card.name}</span>
         </span>
-        <span className="text-[10px] text-ink-muted">{hasRows ? `${number.format(card.rows.length)} فريق` : "لا يوجد جدول"}</span>
+        <span className="shrink-0 text-[10px] text-ink-muted">{hasRows ? `${roundLabel(card.rows) ?? "جدول جزئي"} · ${number.format(card.rows.length)} فريق` : "لا يوجد جدول"}</span>
       </span>
       <span className="mt-0.5 block text-[11px] font-bold text-ink">
         {card.updatedAt ? `آخر تحديث ${dates.format(new Date(`${card.updatedAt}T12:00:00.000Z`))}` : "بدون تاريخ تحديث"}
@@ -45,7 +63,11 @@ function StandingsCard({ card, selected, onToggle }: { card: StandingsCardData; 
 function StandingsPanel({ card }: { card: StandingsCardData }) {
   const cell = "px-3 py-2";
   return <div id={panelId(card.key)} role="region" aria-label={`ترتيب ${card.name}`} className="rounded-xl border border-lime bg-surface p-4">
-    <h3 className="font-display text-xl text-lime">{card.name}</h3>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <LeagueLogo card={card} size={40} />
+      <h3 className="font-display text-xl text-lime">{card.name}</h3>
+      {roundLabel(card.rows) && <span className="text-xs font-bold text-ink">{roundLabel(card.rows)}</span>}
+    </div>
     {card.rows.length > 0 ? <div className="mt-2 overflow-x-auto">
       <table className="w-full min-w-[420px] text-sm">
         <caption className="sr-only">ترتيب {card.name}</caption>
@@ -86,8 +108,9 @@ function StandingsGroup({ cards, columns, selectedKey, onToggle }: { cards: Stan
 }
 
 export function StandingsGrid({ primary, secondary }: { primary: StandingsCardData[]; secondary: StandingsCardData[] }) {
-  // جدول واحد مفتوح في الصفحة كلها: فتح دوري بيقفل اللي قبله.
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // جدول واحد مفتوح في الصفحة كلها: فتح دوري بيقفل اللي قبله. الدوري المصري مفتوح من الأول.
+  const all = [...primary, ...secondary];
+  const [selectedKey, setSelectedKey] = useState<string | null>(all.find((card) => card.key === "egypt")?.key ?? all[0]?.key ?? null);
   const toggle = (key: string) => setSelectedKey((current) => current === key ? null : key);
   return <section className="space-y-2" aria-label="ترتيب الدوريات">
     <h2 className="font-display text-xl text-lime">ترتيب الدوريات</h2>
