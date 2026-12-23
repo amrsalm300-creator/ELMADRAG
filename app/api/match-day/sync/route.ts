@@ -300,6 +300,7 @@ type BatchPost = {
   excerpt?: string;
   publishedAt?: string;
   author?: string;
+  cover?: string;
   body?: string[];
 };
 
