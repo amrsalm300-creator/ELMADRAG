@@ -193,7 +193,10 @@ async function fetchDay(day: string) {
 export async function GET() {
   const token = process.env.SANITY_API_TOKEN;
   if (!isSanityConfigured || !token) {
-    return NextResponse.json({ synced: false, reason: "sanity-env-missing" }, { status: 503 });
+    return NextResponse.json(
+      { synced: false, reason: "sanity-env-missing", hasToken: Boolean(token), hasProject: Boolean(projectId) },
+      { status: 503 },
+    );
   }
 
   const today = cairoDate(new Date());
