@@ -62,6 +62,7 @@ const TSDB_LEAGUES: { id: string; name: string; rounds?: number[] }[] = [
 
 type TsdbEvent = {
   idEvent?: string;
+  strStatus?: string | null;
   strTimestamp?: string;
   strHomeTeam?: string;
   strAwayTeam?: string;
@@ -83,7 +84,11 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
     const kickoffAt = event.strTimestamp.endsWith("Z") ? event.strTimestamp : `${event.strTimestamp}Z`;
     const home = event.intHomeScore === null || event.intHomeScore === undefined ? undefined : Number(event.intHomeScore);
     const away = event.intAwayScore === null || event.intAwayScore === undefined ? undefined : Number(event.intAwayScore);
-    const finished = home !== undefined && away !== undefined && Number.isFinite(home) && Number.isFinite(away);
+    // المصدر بيدي نتيجة حتى والماتش شغال، فالحالة بتتحدد من strStatus مش من وجود الأرقام.
+    const rawStatus = String(event.strStatus ?? "").toUpperCase();
+    const live = /^(1H|2H|HT|ET|BT|P|LIVE)/.test(rawStatus);
+    const scored = home !== undefined && away !== undefined && Number.isFinite(home) && Number.isFinite(away);
+    const finished = scored && !live;
     documents.push({
       _id: `tsdb-match-${event.idEvent}`,
       _type: "matchDay",
@@ -93,8 +98,8 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
       homeTeam: event.strHomeTeam,
       awayTeam: event.strAwayTeam,
       kickoffAt,
-      status: finished ? "finished" : "scheduled",
-      ...(finished ? { homeScore: home, awayScore: away } : {}),
+      status: finished ? "finished" : live ? "inProgress" : "scheduled",
+      ...(scored && (finished || live) ? { homeScore: home, awayScore: away } : {}),
       providerUpdatedAt: updatedAt,
       sourceUrl: `https://www.thesportsdb.com/league/${leagueId}`,
     });
