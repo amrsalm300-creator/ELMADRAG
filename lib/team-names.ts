@@ -396,6 +396,7 @@ const CLUBS: ClubEntry[] = [
   // الدوري المصري الممتاز (للصفحات اللي جاية)
   { names: ["Al Masry", "Masry"], arabic: "المصري" },
   { names: ["Smouha"], arabic: "سموحة" },
+  { names: ["El Gouna", "Gouna"], arabic: "الجونة" },
   { names: ["Al Ittihad Al Sakandary", "Al Ittihad Alexandria", "Ittihad Alexandria"], arabic: "الاتحاد السكندري" },
   { names: ["ENPPI"], arabic: "إنبي" },
   { names: ["Ceramica Cleopatra"], arabic: "سيراميكا كليوباترا" },
