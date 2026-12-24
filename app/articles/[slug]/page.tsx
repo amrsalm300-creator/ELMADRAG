@@ -13,6 +13,8 @@ import { getLatestPosts, getPost, getPostSlugs } from "@/sanity/lib/fetch";
 import { classifyPost, filterByKind, FOOTBALL_TYPES, type FootballType } from "@/lib/taxonomy";
 import type { PostCard } from "@/sanity/lib/types";
 import { urlFor } from "@/sanity/lib/image";
+import { ACCOUNTABLE_EDITOR, authorForPost, authorPath } from "@/lib/authors";
+import { absoluteUrl } from "@/lib/site";
 
 const PLACEHOLDER = "__placeholder__";
 
@@ -80,6 +82,7 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
   if (!post) notFound();
 
   const path = `/articles/${encodeURIComponent(post.slug)}`;
+  const author = authorForPost(post.author);
   return (
     <>
       <JsonLd data={[
@@ -90,7 +93,8 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
           image: post.mainImage?.asset ? urlFor(post.mainImage).width(1200).height(675).url() : undefined,
           publishedAt: post.publishedAt,
           updatedAt: post._updatedAt,
-          author: post.author,
+          author: { name: author.name, url: absoluteUrl(authorPath(author)) },
+          editor: { name: ACCOUNTABLE_EDITOR.name, url: absoluteUrl(authorPath(ACCOUNTABLE_EDITOR)) },
           section: post.category?.title,
         }),
         breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "الأخبار", path: "/articles" }, { name: post.title, path }]),
