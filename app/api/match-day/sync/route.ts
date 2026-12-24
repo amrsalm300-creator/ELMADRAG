@@ -430,13 +430,13 @@ export async function GET(request: Request) {
   const client = createClient({ projectId, dataset, apiVersion, token, useCdn: false, perspective: "published" });
 
   const byId = new Map<string, MatchDoc>();
-  const days: { date: string; source: number; kept: number; failed?: string }[] = [];
+  const days: { date: string; source: number; kept: number; skipped?: number; failed?: string }[] = [];
 
   // المرور الأول: بنجيب أيام النافذة كلها ونحفظ الأحداث، عشان نعرف أرقام البطولات المجهولة.
   const fetched: { day: string; events: EspnEvent[]; boardUrl: string }[] = [];
   const unknownDates = new Set<string>();
   for (let day = shiftDay(start, -1); day <= shiftDay(end, 1); day = shiftDay(day, 1)) {
-    const label = { date: day, source: 0, kept: 0, skipped: 0 } as { date: string; source: number; kept: number; skipped: number; failed?: string };
+    const label = { date: day, source: 0, kept: 0, skipped: 0 } as { date: string; source: number; kept: number; skipped?: number; failed?: string };
     try {
       const { events, boardUrl } = await fetchDay(day);
       label.source = events.length;
