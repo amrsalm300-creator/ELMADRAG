@@ -449,6 +449,7 @@ type BatchPost = {
   author?: string;
   cover?: string;
   body?: (string | { _type?: string; videoId?: string; title?: string })[];
+};
 
 /** المقالات بتتكتب وتتراجع في content/posts.json، والرابط ده بينشرها بنفس المعرّف. */
 function postMutations(posts: BatchPost[], fallbackDate: string) {
