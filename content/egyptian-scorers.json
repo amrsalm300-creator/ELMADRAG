@@ -1,0 +1,29 @@
+{
+  "2026-12-22|Asyut Petroleum|ENPPI": [
+    { "minute": "57'", "player": "حسام غانم", "side": "away" },
+    { "minute": "78'", "player": "أحمد كالوشا", "side": "home" },
+    { "minute": "87'", "player": "محمد حمدي إبراهيم", "side": "away" }
+  ],
+  "2026-12-22|Ghazl El Mahalla|Al-Mokawloon al-Arab": [
+    { "minute": "48'", "player": "فارس نشاط", "side": "away", "ownGoal": true },
+    { "minute": "75'", "player": "أحمد شوية", "side": "home" }
+  ],
+  "2026-12-22|National Bank of Egypt|El Qanah": [
+    { "minute": "21'", "player": "أحمد ياسر ريان", "side": "home" },
+    { "minute": "75'", "player": "أحمد ياسر ريان", "side": "home" },
+    { "minute": "85'", "player": "رودولف مينساه", "side": "away" },
+    { "minute": "90+1'", "player": "رودولف مينساه", "side": "away" }
+  ],
+  "2026-12-23|Al Masry|El Gouna": [
+    { "minute": "26'", "player": "عمرو السعداوي", "side": "home" },
+    { "minute": "34'", "player": "علي سليمان", "side": "home" },
+    { "minute": "51'", "player": "علي سليمان", "side": "home" },
+    { "minute": "", "player": "صلاح محسن", "side": "home" },
+    { "minute": "", "player": "حسن علي", "side": "home" },
+    { "minute": "58'", "player": "محمد رضا", "side": "away" },
+    { "minute": "", "player": "رضا صلاح", "side": "away" }
+  ],
+  "2026-12-23|Zamalek|Tala'ea El Gaish": [
+    { "minute": "37'", "player": "عدي الدباغ", "side": "home", "penalty": true }
+  ]
+}
