@@ -8,6 +8,7 @@ import { arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
 import { getPlayerMatches } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, seasonTotals, withRunningTotals } from "@/lib/ratings/season";
+import { playerHasRealContent } from "@/lib/seo-indexing";
 
 function statLine(row: { positionGroup?: string; stats?: { tacklesWon?: number; tacklesAttempted?: number; duelsWon?: number; duelsAttempted?: number; aerialWon?: number; aerialAttempted?: number; accuratePasses?: number; passesAttempted?: number; keyPasses?: number }; goals?: number; assists?: number }) {
   const pair = (label: string, won?: number, total?: number) => (won === undefined && total === undefined ? null : `${label} ${won ?? 0} من ${total ?? 0}`);
@@ -47,6 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${name}: تقييمه مباراة بمباراة ${season} | المدرج`,
     description: `تقييم ${name}${team ? ` لاعب ${team}` : ""} في موسم ${season}: ${format.format(totals.matches)} مباراة، ${format.format(totals.minutes)} دقيقة، ${format.format(totals.goals)} أهداف، والتقييم التراكمي ${format.format(totals.rating)}.`,
     path,
+    noindex: !playerHasRealContent({ prose: null }),
   });
 }
 
