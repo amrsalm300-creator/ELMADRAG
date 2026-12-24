@@ -34,6 +34,7 @@ export const SITE = {
   /** حسابات التواصل الاجتماعي الرسمية بس. */
   social: [
     { label: "فيسبوك", href: "https://www.facebook.com/profile.php?id=61597744352268" },
+    { label: "يوتيوب", href: "https://www.youtube.com/@elmadrag-l4j" },
   ] as { label: string; href: string }[],
   /** تاريخ آخر مراجعة لصفحات الخصوصية والشروط. */
   legalUpdatedAt: "2026-12-22",
