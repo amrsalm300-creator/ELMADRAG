@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import type { ReactElement, SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement>;
 
@@ -48,11 +48,14 @@ export const TrophyIcon = (p: P) => (
 );
 
 /* أيقونات السوشيال: أشكال مبسطة */
+/* أيقونات السوشيال بعلامتها الحقيقية: مسار ممتلئ، والفراغ (زي حرف f أو زلومة التشغيل) مقطوع من نفس المسار. */
+const brand = (p: P): P => ({ viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true, ...p });
+
 export const YoutubeIcon = (p: P) => (
-  <svg {...base({ ...p, strokeWidth: 0 })}><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor" /><path d="m10 9 5 3-5 3z" fill="var(--surface)" /></svg>
+  <svg {...brand(p)}><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /></svg>
 );
 export const FacebookIcon = (p: P) => (
-  <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M13 21v-8h3M13 13v-2a2 2 0 0 1 2-2h1M10 13h3" /></svg>
+  <svg {...brand(p)}><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" /></svg>
 );
 export const XIcon = (p: P) => (
   <svg {...base(p)}><path d="M4 4l16 16M20 4 4 20" /></svg>
@@ -63,6 +66,15 @@ export const InstagramIcon = (p: P) => (
 export const TiktokIcon = (p: P) => (
   <svg {...base(p)}><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" /><path d="M14 3c.5 2.5 2.5 4.5 5 4.5" /></svg>
 );
+
+/** ربط اسم الحساب في SITE.social بالأيقونة بتاعته. */
+export const socialIconByLabel: Record<string, (p: P) => ReactElement> = {
+  "فيسبوك": FacebookIcon,
+  "يوتيوب": YoutubeIcon,
+  "إكس": XIcon,
+  "إنستجرام": InstagramIcon,
+  "تيك توك": TiktokIcon,
+};
 
 export const socials = [
   { name: "يوتيوب", Icon: YoutubeIcon },

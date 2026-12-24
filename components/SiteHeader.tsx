@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
-import { CalendarIcon, HomeIcon, SearchIcon } from "./Icons";
+import { CalendarIcon, FacebookIcon, HomeIcon, SearchIcon, socialIconByLabel } from "./Icons";
 import { TodayDate } from "./TodayDate";
 import { MobileMenu } from "./MobileMenu";
 import { Salawat } from "./Salawat";
 import { nav } from "@/lib/sample-data";
+import { SITE } from "@/lib/site";
 
 /** active: رابط الصفحة الحالية علشان يتلوّن في القائمة. */
 export function SiteHeader({ active = "/" }: { active?: string }) {
@@ -23,7 +24,24 @@ export function SiteHeader({ active = "/" }: { active?: string }) {
         <Link href="/" aria-label="المدرج، الرئيسية">
           <Logo size="lg" priority />
         </Link>
-        <div className="hidden md:block" aria-hidden="true" />
+        {/* حسابات المدرج: المكان الفاضي على شمال اللوجو. بتصغر على الموبايل بدل ما تزحم اللوجو. */}
+        <div className="flex items-center justify-end gap-1.5 md:gap-2">
+          {SITE.social.map((item) => {
+            const Icon = socialIconByLabel[item.label] ?? FacebookIcon;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener"
+                aria-label={`المدرج على ${item.label}`}
+                className="grid size-8 place-items-center rounded-lg border border-line text-ink-muted transition-colors hover:border-lime hover:text-lime md:size-9"
+              >
+                <Icon className="size-4 md:size-[18px]" />
+              </a>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-4 md:hidden">
