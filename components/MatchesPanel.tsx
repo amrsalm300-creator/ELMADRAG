@@ -28,7 +28,9 @@ function MatchRow({ match }: { match: MatchDayItem }) {
   const display = displayFor(match);
   return (
     <li className="match-ticker-row border-b border-line/80 last:border-b-0" dir="rtl">
-      <Link href={`/matches/${encodeURIComponent(match.providerEventId)}`} aria-label={`تفاصيل ${match.homeTeam} أمام ${match.awayTeam}`} className="grid h-[60px] grid-cols-[1fr_66px_1fr] items-center gap-2 px-3 hover:bg-surface/60">
+      <Link href={`/matches/${encodeURIComponent(match.providerEventId)}`} aria-label={`تفاصيل ${match.homeTeam} أمام ${match.awayTeam} في ${match.competition}`} className="block px-3 hover:bg-surface/60">
+        <span className="block truncate pt-1 text-center text-[9px] leading-none text-ink-muted">{match.competition}</span>
+        <span className="grid h-[48px] grid-cols-[1fr_66px_1fr] items-center gap-2">
         <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{match.homeTeam}</span>
         <span className="flex flex-col items-center justify-center gap-0.5 text-center">
           <span className={`whitespace-nowrap font-display text-lg leading-none tabular-nums ${display.live ? "text-live" : "text-ink"}`}>
@@ -39,6 +41,7 @@ function MatchRow({ match }: { match: MatchDayItem }) {
           </span>
         </span>
         <span className="min-w-0 break-words px-1 text-center text-[10px] font-bold leading-4 sm:text-xs sm:leading-5 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{match.awayTeam}</span>
+        </span>
       </Link>
     </li>
   );
