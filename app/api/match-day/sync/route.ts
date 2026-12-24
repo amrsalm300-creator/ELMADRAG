@@ -5,6 +5,7 @@ import { apiVersion, dataset, isSanityConfigured, projectId } from "@/sanity/env
 import batch from "@/content/posts.json";
 // هدافو الدوري المصري: المصدر المجاني مش بيبعثهم، فبيتكتبوا هنا من تقارير المباريات.
 import manualScorers from "@/content/egyptian-scorers.json";
+import { resolveTeamName } from "@/lib/team-names";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -519,28 +520,6 @@ export async function GET(request: Request) {
     .split(",")
     .map((value) => Number(value.trim()))
     .filter((value) => Number.isSafeInteger(value) && value > 0);
-  // ?standings=egypt: جدول الدوري المصري من نتايج الجولات ١-١٢ (قراءة بس، مفيش كتابة).
-  if (url.searchParams.get("standings") === "egypt") {
-    const rounds = Number(url.searchParams.get("rounds") ?? "12") || 12;
-    const events: TsdbEvent[] = [];
-    const errors: string[] = [];
-    for (let round = 1; round <= rounds; round += 1) {
-      try {
-        events.push(...(await fetchTsdb(`eventsround.php?id=4829&r=${round}&s=2026-2027`)));
-      } catch (error) {
-        errors.push(`round ${round}: ${error instanceof Error ? error.message : "unknown"}`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-    }
-    const table = buildTable(events);
-    return NextResponse.json({
-      standings: table,
-      rounds,
-      matchesUsed: events.filter((event) => /^(FT|AET|PEN)/.test(String(event.strStatus ?? "").toUpperCase())).length,
-      ...(errors.length > 0 ? { errors } : {}),
-    });
-  }
-
   const token = process.env.SANITY_API_TOKEN;
   if (!isSanityConfigured || !token) {
     return NextResponse.json(
@@ -562,6 +541,108 @@ export async function GET(request: Request) {
   const updatedAt = new Date().toISOString();
 
   const client = createClient({ projectId, dataset, apiVersion, token, useCdn: false, perspective: "published" });
+
+  /*
+   * ?standings=egypt&rounds=12[&publish=1]
+   * جدول الدوري المصري: نتايج الموقع المحفوظة الأول (هي الأحدث والأكمل)،
+   * وبعدها جولات TheSportsDB اللي مش عندنا، من غير تكرار لنفس المباراة.
+   */
+  if (url.searchParams.get("standings") === "egypt") {
+    const competition = "الدوري المصري الممتاز";
+    const rounds = Number(url.searchParams.get("rounds") ?? "12") || 12;
+    const errors: string[] = [];
+    const key = (home: string, away: string) => `${home.trim().toLowerCase()}|${away.trim().toLowerCase()}`;
+    const seen = new Set<string>();
+    const events: TsdbEvent[] = [];
+
+    const stored = await client.fetch<{ homeTeam: string; awayTeam: string; homeScore: number; awayScore: number }[]>(
+      `*[_type == "matchDay" && competition == $competition && status == "finished" && defined(homeScore) && defined(awayScore)]{ homeTeam, awayTeam, homeScore, awayScore }`,
+      { competition },
+    );
+    for (const row of stored) {
+      const matchKey = key(row.homeTeam, row.awayTeam);
+      if (seen.has(matchKey)) continue;
+      seen.add(matchKey);
+      events.push({
+        strHomeTeam: row.homeTeam,
+        strAwayTeam: row.awayTeam,
+        intHomeScore: String(row.homeScore),
+        intAwayScore: String(row.awayScore),
+        strStatus: "FT",
+      });
+    }
+    const fromSite = events.length;
+
+    for (let round = 1; round <= rounds; round += 1) {
+      let fetched: TsdbEvent[] | null = null;
+      for (let attempt = 0; attempt < 2 && fetched === null; attempt += 1) {
+        try {
+          fetched = await fetchTsdb(`eventsround.php?id=4829&r=${round}&s=2026-2027`);
+        } catch (error) {
+          if (attempt === 1) errors.push(`round ${round}: ${error instanceof Error ? error.message : "unknown"}`);
+          else await new Promise((resolve) => setTimeout(resolve, 4000));
+        }
+      }
+      for (const event of fetched ?? []) {
+        if (!/^(FT|AET|PEN)/.test(String(event.strStatus ?? "").toUpperCase())) continue;
+        if (!event.strHomeTeam || !event.strAwayTeam) continue;
+        const matchKey = key(event.strHomeTeam, event.strAwayTeam);
+        if (seen.has(matchKey)) continue;
+        seen.add(matchKey);
+        events.push(event);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+    }
+
+    const table = buildTable(events);
+    const published = url.searchParams.get("publish") === "1" && table.length > 0;
+    if (published) {
+      const now = new Date().toISOString();
+      await client.createOrReplace({
+        _id: "standings-egypt",
+        _type: "post",
+        title: "ترتيب الدوري المصري الممتاز موسم 2026/2027",
+        slug: { _type: "slug", current: "standings-egypt-2026" },
+        publishedAt: now,
+        standingsCompetition: "egypt",
+        standingsSource: "نتايج المباريات من ESPN و TheSportsDB",
+        standingsSourceUrl: "https://www.thesportsdb.com/league/4829",
+        standingsUpdatedAt: now,
+        body: [{
+          _type: "block",
+          style: "normal",
+          markDefs: [],
+          children: [{
+            _type: "span",
+            marks: [],
+            text: `جدول ترتيب الدوري المصري الممتاز موسم 2026/2027، ${table.length} فريقًا، محسوب من نتايج المباريات المنتهية.`,
+          }],
+        }],
+        leagueTable: table.map((row, index) => ({
+          _key: `egypt-${index + 1}-${row.team.replace(/[^\p{L}\p{N}]+/gu, "-")}`,
+          position: index + 1,
+          team: resolveTeamName(row.team, competition),
+          played: row.played,
+          won: row.won,
+          drawn: row.drawn,
+          lost: row.lost,
+          goalsFor: row.goalsFor,
+          goalsAgainst: row.goalsAgainst,
+          points: row.points,
+        })),
+      });
+      revalidateTag("sanity", "max");
+    }
+
+    return NextResponse.json({
+      standings: table,
+      rounds,
+      fromSite,
+      matchesUsed: events.length,
+      published,
+      ...(errors.length > 0 ? { errors } : {}),
+    });
+  }
 
   const byId = new Map<string, MatchDoc>();
   const days: { date: string; source: number; kept: number; skipped?: number; failed?: string }[] = [];
