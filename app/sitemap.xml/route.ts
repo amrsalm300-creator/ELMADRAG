@@ -2,6 +2,7 @@ import { arabicSlug } from "@/lib/match-day";
 import { leagueDefs, postsByLeague } from "@/lib/leagues";
 import { getLatestPosts, getPublishedPreviews, getRecentFormMatches, getSeasonPlayerRatings, getSitemapData } from "@/sanity/lib/fetch";
 import { SITE_URL } from "@/lib/site";
+import { AUTHORS, authorForPost, authorPath } from "@/lib/authors";
 
 /*
  * خريطة الموقع لمحركات البحث، بتتبني من Sanity في كل طلب (مع كاش ساعة على الـ CDN):
@@ -57,13 +58,18 @@ export async function GET() {
   for (const league of leaguesWithContent) add(`/leagues/${encodeURIComponent(league.slug)}`, undefined, "0.7", "daily");
   for (const post of data.posts) add(`/articles/${encodeURIComponent(post.slug)}`, post._updatedAt, "0.7", "weekly");
   for (const preview of data.previews) add(`/matches/${encodeURIComponent(preview.id)}/preview`, preview._updatedAt, "0.7", "daily");
-  for (const matchId of data.matches) if (matchId) add(`/matches/${encodeURIComponent(matchId)}`, undefined, "0.4", "daily");
+  // صفحة المباراة بتتفهرس بس لو فيها معاينة منشورة (محتوى مكتوب). الباقي noindex ومش هنا.
+  const previewIds = new Set(data.previews.map((preview) => preview.id).filter((id): id is string => Boolean(id)));
+  for (const matchId of data.matches) if (matchId && previewIds.has(matchId)) add(`/matches/${encodeURIComponent(matchId)}`, undefined, "0.4", "daily");
   for (const team of data.teams) {
     const slug = arabicSlug(team ?? "");
     if (slug) add(`/teams/${encodeURIComponent(slug)}`, undefined, "0.5", "weekly");
   }
-  // صفحة اللاعب من غير ?season بتعرض الموسم الحالي، وده نفس الرابط الأساسي بتاعها.
-  for (const playerId of data.players) if (playerId) add(`/players/${encodeURIComponent(playerId)}`, undefined, "0.4", "weekly");
+  // صفحات اللاعيبة كلها جدول إحصاءات من غير نص مكتوب، فمش بتتفهرس ومش بتتدخل الخريطة
+  // لحد ما يبقى للاعب نص (سيرة أو تحليل). الشرط في lib/seo-indexing.ts.
+  // صفحات الكتّاب: كل كاتب ليه صفحة فيها مقالاته.
+  // صفحة الكاتب بتدخل الخريطة بس لو ليها مقالات.
+  for (const author of AUTHORS) if (latest.some((post) => authorForPost(post.author).slug === author.slug)) add(authorPath(author), undefined, "0.4", "monthly");
   for (const category of data.categories) add(`/category/${encodeURIComponent(category.slug)}`, undefined, "0.5", "weekly");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join("")}</urlset>`;
