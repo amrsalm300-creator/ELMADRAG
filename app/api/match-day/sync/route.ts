@@ -106,6 +106,8 @@ type TsdbEvent = {
   idEvent?: string;
   strStatus?: string | null;
   strTimestamp?: string;
+  dateEvent?: string;
+  strTime?: string;
   strHomeTeam?: string;
   strAwayTeam?: string;
   intHomeScore?: string | null;
@@ -122,8 +124,10 @@ async function fetchTsdb(path: string): Promise<TsdbEvent[]> {
 function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[], updatedAt: string): MatchDoc[] {
   const documents: MatchDoc[] = [];
   for (const event of events) {
-    if (!event.idEvent || !event.strTimestamp || !event.strHomeTeam || !event.strAwayTeam) continue;
-    const kickoffAt = event.strTimestamp.endsWith("Z") ? event.strTimestamp : `${event.strTimestamp}Z`;
+    // rounds بترجع dateEvent + strTime من غير strTimestamp، فبنبني التوقيت منهم.
+    const stamp = event.strTimestamp || (event.dateEvent && event.strTime ? `${event.dateEvent}T${event.strTime}` : "");
+    if (!event.idEvent || !stamp || !event.strHomeTeam || !event.strAwayTeam) continue;
+    const kickoffAt = stamp.endsWith("Z") ? stamp : `${stamp}Z`;
     const home = event.intHomeScore === null || event.intHomeScore === undefined ? undefined : Number(event.intHomeScore);
     const away = event.intAwayScore === null || event.intAwayScore === undefined ? undefined : Number(event.intAwayScore);
     // المصدر بيدي نتيجة حتى والماتش شغال، فالحالة بتتحدد من strStatus مش من وجود الأرقام.
