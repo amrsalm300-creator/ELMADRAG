@@ -69,7 +69,7 @@ export async function GET() {
   // لحد ما يبقى للاعب نص (سيرة أو تحليل). الشرط في lib/seo-indexing.ts.
   // صفحات الكتّاب: كل كاتب ليه صفحة فيها مقالاته.
   // صفحة الكاتب بتدخل الخريطة بس لو ليها مقالات.
-  for (const author of AUTHORS) if (latest.some((post) => authorForPost(post.author).slug === author.slug)) add(authorPath(author), undefined, "0.4", "monthly");
+  for (const author of AUTHORS) if (latest.some((post) => authorForPost(post).slug === author.slug)) add(authorPath(author), undefined, "0.4", "monthly");
   for (const category of data.categories) add(`/category/${encodeURIComponent(category.slug)}`, undefined, "0.5", "weekly");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join("")}</urlset>`;
