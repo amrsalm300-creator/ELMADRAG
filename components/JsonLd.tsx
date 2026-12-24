@@ -83,6 +83,8 @@ export function matchJsonLd(input: { path: string; competition: string; homeTeam
     sport: "Soccer",
     image: input.image ? [input.image] : undefined,
     superEvent: { "@type": "SportsEvent", name: input.competition },
+    // المنظّم هو المسابقة نفسها، والملعب مش في بياناتنا فمش بنكتبه.
+    organizer: { "@type": "SportsOrganization", name: input.competition },
     homeTeam: { "@type": "SportsTeam", name: input.homeTeam },
     awayTeam: { "@type": "SportsTeam", name: input.awayTeam },
     competitor: [{ "@type": "SportsTeam", name: input.homeTeam }, { "@type": "SportsTeam", name: input.awayTeam }],
