@@ -243,6 +243,26 @@ function isoDate(date: Date): string {
 }
 
 
+/** تاريخ القاهرة من غير أي مكتبات: Intl بيرجع الأجزاء بتوقيت المنطقة. */
+function cairoDate(value: Date | string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(value));
+  const read = (key: string) => parts.find((part) => part.type === key)?.value ?? "";
+  return `${read("year")}-${read("month")}-${read("day")}`;
+}
+
+function shiftDay(day: string, offset: number): string {
+  const date = new Date(`${day}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return isoDate(date);
+}
+
+
+
 function scoreNumber(value?: string): number | undefined {
   if (value === undefined || value === null || value === "") return undefined;
   const score = Number(value);
