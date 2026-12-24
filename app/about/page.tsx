@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 import { LegalPage, ContactLine, type LegalSection } from "@/components/LegalPage";
+import { ACCOUNTABLE_EDITOR, authorPath } from "@/lib/authors";
 
 export const metadata: Metadata = pageMetadata({
   title: "من نحن | المدرج",
@@ -26,6 +27,11 @@ const sections: LegalSection[] = [
       <p><strong>المدرج</strong> موقع رياضي عربي معمول للمشجع. شعارنا «صوت الكورة.. نبض المدرج»، وفكرتنا بسيطة: الخبر يوصلك واضح، والموعد مظبوط بتوقيت القاهرة، والرأي مفصول عن المعلومة.</p>
       <p>بنكتب بلغة قريبة من لغة المدرجات من غير ما نتنازل عن الدقة. المقال بيقولك حصل إيه، وإمتى، ومصدره إيه، وبعدها التحليل والرأي لو موجودين.</p>
     </>,
+  },
+  {
+    id: "responsible",
+    title: "المسؤولية",
+    body: <p>المسؤول عن المدرج: <Link href={authorPath(ACCOUNTABLE_EDITOR)}><strong>{ACCOUNTABLE_EDITOR.name}</strong></Link>. اسمه مكتوب في آخر كل مقال، وهو اللي بيراجع التصحيحات اللي بتوصلنا.</p>,
   },
   {
     id: "coverage",
