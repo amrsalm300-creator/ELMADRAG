@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "next-sanity";
 import { apiVersion, dataset, isSanityConfigured, projectId } from "@/sanity/env";
 import batch from "@/content/posts.json";
+// هدافو الدوري المصري: المصدر المجاني مش بيبعثهم، فبيتكتبوا هنا من تقارير المباريات.
+import manualScorers from "@/content/egyptian-scorers.json";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -439,6 +441,20 @@ function postMutations(posts: BatchPost[], fallbackDate: string) {
   return mutations;
 }
 
+/** مفتاح المباراة في ملف الهدافين: التاريخ والفريقين، بعد تطبيع المسافات. */
+function manualKey(...parts: string[]): string {
+  return parts.map((part) => String(part ?? "").trim().replace(/\s+/gu, " ")).join("|");
+}
+
+const manualScorerIndex = new Map<string, Scorer[]>();
+for (const [key, value] of Object.entries(manualScorers as Record<string, Scorer[]>)) {
+  manualScorerIndex.set(manualKey(...key.split("|")), value);
+}
+
+function manualScorersFor(matchDate: string, homeTeam: string, awayTeam: string): Scorer[] {
+  return manualScorerIndex.get(manualKey(matchDate, homeTeam, awayTeam)) ?? [];
+}
+
 export async function GET(request: Request) {
   // ?from=YYYY-MM-DD&to=YYYY-MM-DD: لتعبئة شهر كامل (الشهر اللي فات نتايج، واللي جاي مواعيد).
   // من غير الباراميترز: النافذة اليومية المعتادة.
@@ -593,7 +609,12 @@ export async function GET(request: Request) {
   for (const document of documents) {
     const merged: Record<string, unknown> = { ...document };
     // المصدر مش بيبعت هدافين لكل المسابقات: اللي اتجمع قبل كده بيفضل مكانه.
-    const keptScorers = document.scorers && document.scorers.length > 0 ? document.scorers : scorersById.get(document._id) ?? [];
+    const manual = manualScorersFor(document.matchDate, document.homeTeam, document.awayTeam);
+    const keptScorers = document.scorers && document.scorers.length > 0
+      ? document.scorers
+      : manual.length > 0
+        ? manual
+        : scorersById.get(document._id) ?? [];
     if (keptScorers.length > 0) merged.scorers = keptScorers;
     const goals = (document.homeScore ?? 0) + (document.awayScore ?? 0);
     if (document.status === "finished" && goals > 0 && keptScorers.length === 0) merged.scorersPending = true;
@@ -657,6 +678,7 @@ export async function GET(request: Request) {
     synced: true,
     ...(tsdbErrors.length > 0 ? { tsdbErrors } : {}),
     postsPublished: published.length,
+    manualScorerKeys: manualScorerIndex.size,
     coversAttached: coversAttached.length,
     source: "ESPN Soccer Scoreboard (public)",
     range: { start, end },
