@@ -382,7 +382,13 @@ function postMutations(posts: BatchPost[], fallbackDate: string) {
   return mutations;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // ?from=YYYY-MM-DD&to=YYYY-MM-DD: لتعبئة شهر كامل (الشهر اللي فات نتايج، واللي جاي مواعيد).
+  // من غير الباراميترز: النافذة اليومية المعتادة.
+  const url = new URL(request.url);
+  const fromParam = url.searchParams.get("from");
+  const toParam = url.searchParams.get("to");
+  const isDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/u.test(value));
   const token = process.env.SANITY_API_TOKEN;
   if (!isSanityConfigured || !token) {
     return NextResponse.json(
@@ -392,8 +398,15 @@ export async function GET() {
   }
 
   const today = cairoDate(new Date());
-  const start = shiftDay(today, -1);
-  const end = shiftDay(today, 7);
+  const customRange = isDate(fromParam) && isDate(toParam) && fromParam <= toParam;
+  const start = customRange ? fromParam : shiftDay(today, -1);
+  const end = customRange ? toParam : shiftDay(today, 7);
+  if (customRange) {
+    const span = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000;
+    if (span > 45) {
+      return NextResponse.json({ synced: false, reason: "range-too-long", max: 45, start, end }, { status: 400 });
+    }
+  }
   const updatedAt = new Date().toISOString();
 
   const client = createClient({ projectId, dataset, apiVersion, token, useCdn: false, perspective: "published" });
@@ -461,8 +474,8 @@ export async function GET() {
     return NextResponse.json({ synced: false, reason: "no-fixtures-from-source", range: { start, end }, days }, { status: 502 });
   }
 
-  const existing = await client.fetch<{ _id: string; providerEventId: string }[]>(
-    `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId }`,
+  const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string }[]>(
+    `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate }`,
     { start, end },
   );
   const editorial = await client.fetch<({ _id: string } & Record<string, unknown>)[]>(
@@ -487,7 +500,9 @@ export async function GET() {
   let removed = 0;
   if (!anyDayFailed) {
     for (const row of existing) {
-      if (!keep.has(row._id) && row._id.startsWith("espn-match-")) {
+      const rowDate = String((row as { matchDate?: string }).matchDate ?? "");
+      // بنمسح جوه النافذة اللي مزامنتها بس، عشان تعبئة شهر قديم ما تمسحش شهر تاني.
+      if (!keep.has(row._id) && row._id.startsWith("espn-match-") && rowDate >= start && rowDate <= end) {
         mutations.push({ delete: { id: row._id } });
         removed += 1;
       }
