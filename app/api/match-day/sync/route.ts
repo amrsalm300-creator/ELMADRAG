@@ -37,6 +37,60 @@ const COMPETITION_NAMES: Record<string, string> = {
 };
 
 /**
+ * اسم البطولة بيتحدد من رقم البطولة في ESPN، مش من عنوان صفحة الـHTML.
+ * أي رقم مش معروف = المباراة بتتساب، عشان ما نسميش مباراة باسم بطولة غلط.
+ */
+const ESPN_LEAGUE_IDS: Record<string, string> = {
+  "700": "English Premier League",
+  "740": "Spanish LALIGA",
+  "730": "Italian Serie A",
+  "720": "German Bundesliga",
+  "710": "French Ligue 1",
+  "3946": "Turkish Super Lig",
+  "630": "Brazilian Serie A",
+  "745": "Argentine Liga Profesional de Fútbol",
+  "770": "MLS",
+  "3914": "English League Championship",
+};
+
+/** بطولات بنسأل ESPN عنها بنفسها عشان نتعلم رقمها بدل ما نخمّنه. */
+const ESPN_PROBE_LEAGUES: { slug: string; name: string }[] = [
+  { slug: "ksa.1", name: "Saudi Pro League" },
+  { slug: "uefa.champions", name: "UEFA Champions League" },
+  { slug: "uefa.europa", name: "UEFA Europa League" },
+];
+
+/** رقم البطولة من uid بالشكل s:600~l:700~e:401878737 */
+function espnLeagueId(event: EspnEvent): string | null {
+  const match = /~l:(\d+)~/.exec(event.uid ?? "");
+  return match ? match[1] : null;
+}
+
+/** بنتعلم رقم كل بطولة من الـendpoint بتاعها، والاسم اللي بناخده هو اللي ESPN بترجعه لنفسها. */
+async function probeLeagueIds(date: string): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  await Promise.all(
+    ESPN_PROBE_LEAGUES.map(async (league) => {
+      try {
+        const response = await fetch(
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${date}&limit=100`,
+          { cache: "no-store" },
+        );
+        if (!response.ok) return;
+        const json = (await response.json()) as { leagues?: { id?: string; name?: string }[]; events?: EspnEvent[] };
+        if (!json.events || json.events.length === 0) return;
+        const id = json.leagues?.[0]?.id;
+        const name = json.leagues?.[0]?.name;
+        if (id && name === league.name) found.set(id, name);
+      } catch {
+        // البطولة دي مش متاحة النهاردة: مش مشكلة.
+      }
+    }),
+  );
+  return found;
+}
+
+/**
  * الدوري المصري مش موجود في ESPN، فبنقراه من TheSportsDB (مفتاح اختبار عام مجاني).
  * النسخة المجانية بترجّع عدد محدود من الماتشات لكل نداء، فبناخد اللي متاح بس
  * وما بنخترعش أي حاجة ناقصة.
@@ -151,6 +205,7 @@ const EXCLUDED = /Club Friendly|Friendly|Reserve|Youth|U19|U21|U23|Women|Feminin
 type EspnCompetitor = { homeAway?: string; score?: string; team?: { displayName?: string } };
 type EspnEvent = {
   id?: string;
+  uid?: string;
   date?: string;
   name?: string;
   status?: { displayClock?: string; type?: { state?: string; completed?: boolean; name?: string; description?: string; detail?: string } };
@@ -187,6 +242,7 @@ function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+
 /** تاريخ القاهرة من غير أي مكتبات: Intl بيرجع الأجزاء بتوقيت المنطقة. */
 function cairoDate(value: Date | string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -205,30 +261,7 @@ function shiftDay(day: string, offset: number): string {
   return isoDate(date);
 }
 
-function decodeHtml(value = ""): string {
-  return value
-    .replaceAll("&amp;", "&")
-    .replaceAll("&#x27;", "'")
-    .replaceAll("&#39;", "'")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">");
-}
 
-/** صفحة ESPN بتحط اسم البطولة في عنوان كارت قبل كل مجموعة مباريات. */
-function competitionLabels(html: string): Map<string, string> {
-  const headings = [...html.matchAll(/<header\b(?=[^>]*class="[^"]*Card__Header)(?=[^>]*aria-label="([^"]+)")[^>]*>/g)]
-    .map((match) => ({ position: match.index ?? 0, label: decodeHtml(match[1]) }))
-    .filter(({ label }) => !/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+\w+\s+\d{1,2},\s+\d{4}$/i.test(label));
-  const sections = [...html.matchAll(/<section\b(?=[^>]*class="[^"]*\bScoreboard\b)(?=[^>]*\bid="([0-9]+)")[^>]*>/g)];
-  const result = new Map<string, string>();
-  for (const section of sections) {
-    const position = section.index ?? 0;
-    const heading = headings.filter((item) => item.position < position).at(-1);
-    if (heading) result.set(section[1], heading.label);
-  }
-  return result;
-}
 
 function scoreNumber(value?: string): number | undefined {
   if (value === undefined || value === null || value === "") return undefined;
@@ -286,15 +319,10 @@ async function fetchDay(day: string) {
   const boardUrl = `https://www.espn.com/soccer/scoreboard/_/date/${sourceDate}`;
   const apiUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${sourceDate}&limit=500`;
   const headers = { "User-Agent": "ELMADRAG match-day sync/1.0" };
-  const [page, payload] = await Promise.all([
-    fetch(boardUrl, { headers, cache: "no-store" }),
-    fetch(apiUrl, { headers, cache: "no-store" }),
-  ]);
-  if (!page.ok) throw new Error(`ESPN page ${page.status} for ${day}`);
+  const payload = await fetch(apiUrl, { headers, cache: "no-store" });
   if (!payload.ok) throw new Error(`ESPN api ${payload.status} for ${day}`);
-  const html = await page.text();
   const json = (await payload.json()) as { events?: EspnEvent[] };
-  return { html, events: json.events ?? [], boardUrl };
+  return { events: json.events ?? [], boardUrl };
 }
 
 type BatchPost = {
@@ -373,17 +401,22 @@ export async function GET() {
   const byId = new Map<string, MatchDoc>();
   const days: { date: string; source: number; kept: number; failed?: string }[] = [];
 
+  // أرقام البطولات اللي مش في الجدول الثابت بنتعلمها من ESPN نفسها، مرة واحدة لكل مزامنة.
+  const probed = await probeLeagueIds(today.replace(/-/g, ""));
+
   for (let day = shiftDay(start, -1); day <= shiftDay(end, 1); day = shiftDay(day, 1)) {
     const label = { date: day, source: 0, kept: 0 } as { date: string; source: number; kept: number; failed?: string };
     try {
-      const { html, events, boardUrl } = await fetchDay(day);
-      const labels = competitionLabels(html);
+      const { events, boardUrl } = await fetchDay(day);
       label.source = events.length;
       for (const event of events) {
         if (!event.date) continue;
         const matchDate = cairoDate(event.date);
         if (matchDate < start || matchDate > end) continue;
-        const competition = labels.get(String(event.id));
+        const id = espnLeagueId(event);
+        if (!id) continue;
+        const competition = ESPN_LEAGUE_IDS[id] ?? probed.get(id);
+        // رقم بطولة مش متأكدين منه: بنسيب المباراة بدل ما نسميها باسم غلط.
         if (!competition) continue;
         if (EXCLUDED.test(competition)) continue;
         if (!SUPPORTED.test(competition)) continue;
@@ -418,8 +451,8 @@ export async function GET() {
     }
   }
 
-  // القايمة البيضاء: كل يوم بياخد مبارياته من الدوريات المعتمدة بس،
-  // ولو اليوم مفيهوش ولا ماتش منها بنعرض اللي موجود بدل ما اليوم يبقى فاضي.
+  // القايمة البيضاء: الدوريات المعتمدة بس، والترتيب مصر ثم أوروبا ثم الباقي.
+  // أي مباراة رقم بطولتها مش معروف بتتساب من الأول، فمافيش لابل مخمّن.
   const allDocuments = [...byId.values()];
   const documents = allDocuments
     .filter((document) => isWhitelisted(document.competition))
