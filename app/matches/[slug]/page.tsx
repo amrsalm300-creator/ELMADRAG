@@ -8,6 +8,7 @@ import { JsonLd, matchJsonLd } from "@/components/JsonLd";
 import { arabicSlug } from "@/lib/match-day";
 import { getMatchByProviderId, getMatchRatingCount } from "@/sanity/lib/fetch";
 import { matchHasRealContent } from "@/lib/seo-indexing";
+import { urlFor } from "@/sanity/lib/image";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -41,7 +42,7 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
     : new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(match.kickoffAt));
 
   return <div className="space-y-4">
-    <JsonLd data={matchJsonLd({ path: `/matches/${encodeURIComponent(match.providerEventId)}`, competition: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoffAt: match.kickoffAt, status: match.status })} />
+    <JsonLd data={matchJsonLd({ path: `/matches/${encodeURIComponent(match.providerEventId)}`, competition: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoffAt: match.kickoffAt, status: match.status, image: match.previewImage?.asset ? urlFor(match.previewImage).width(1200).height(675).url() : undefined })} />
     <section className="rounded-2xl border border-line bg-surface-raised p-5 text-center sm:p-8" dir="rtl">
       <h1 className="sr-only">{match.homeTeam} ضد {match.awayTeam}، {match.competition}</h1>
       <p className="text-sm font-semibold text-ink-muted">{match.competition}</p>

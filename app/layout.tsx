@@ -38,6 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-theme="night"
       className={`${cairo.variable} ${lalezar.variable} h-full antialiased`}
     >
+      <head>
+        {/* الـfeed بيظهر في <head> علشان قارئات الـRSS وGoogle Discover يلاقوه. */}
+        <link rel="alternate" type="application/rss+xml" title="المدرج" href="/rss.xml" />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         {children}
         {analyticsEnabled && (
