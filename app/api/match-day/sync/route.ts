@@ -466,7 +466,7 @@ export async function GET(request: Request) {
       const competition = ESPN_LEAGUE_IDS[id] ?? probed.get(id);
       // رقم بطولة مش متأكدين منه: بنسيب المباراة بدل ما نسميها باسم غلط.
       if (!competition) {
-        label.skipped += 1;
+        label.skipped = (label.skipped ?? 0) + 1;
         continue;
       }
       if (EXCLUDED.test(competition)) continue;
