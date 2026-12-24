@@ -156,6 +156,8 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
       kickoffAt,
       status: finished ? "finished" : "scheduled",
       ...(finished ? { homeScore: home, awayScore: away } : {}),
+      // TheSportsDB المجاني مش بيبعث هدافين، فالماتش المصري بينزل ولسه محتاج أسماء الهدافين من الصحافة.
+      ...(finished && (home ?? 0) + (away ?? 0) > 0 ? { scorersPending: true } : {}),
       providerUpdatedAt: updatedAt,
       sourceUrl: `https://www.thesportsdb.com/league/${leagueId}`,
     });
@@ -215,15 +217,29 @@ const leagueRank = (competition: string) => LEAGUE_PRIORITY[competition] ?? 3;
 /** مباريات ودية أو فرق صغيرة: مش مكانها في كارت مواعيد المباريات. */
 const EXCLUDED = /Club Friendly|Friendly|Reserve|Youth|U19|U21|U23|Women|Feminine|Academy/i;
 
-type EspnCompetitor = { homeAway?: string; score?: string; team?: { displayName?: string } };
+type EspnCompetitor = { id?: string; homeAway?: string; score?: string; team?: { id?: string; displayName?: string } };
+
+type EspnDetail = {
+  type?: { text?: string };
+  clock?: { displayValue?: string };
+  team?: { id?: string };
+  scoringPlay?: boolean;
+  ownGoal?: boolean;
+  penaltyKick?: boolean;
+  shootout?: boolean;
+  athletesInvolved?: { displayName?: string }[];
+};
 type EspnEvent = {
   id?: string;
   uid?: string;
   date?: string;
   name?: string;
   status?: { displayClock?: string; type?: { state?: string; completed?: boolean; name?: string; description?: string; detail?: string } };
-  competitions?: { competitors?: EspnCompetitor[] }[];
+  competitions?: { competitors?: EspnCompetitor[]; details?: EspnDetail[] }[];
 };
+
+/** هدف واحد زي ما المصدر بيديه: الدقيقة واللاعب والجهة. */
+type Scorer = { minute: string; player: string; side?: "home" | "away"; ownGoal?: boolean; penalty?: boolean };
 
 type MatchDoc = {
   _id: string;
@@ -238,6 +254,8 @@ type MatchDoc = {
   homeScore?: number;
   awayScore?: number;
   liveMinute?: string;
+  scorers?: Scorer[];
+  scorersPending?: boolean;
   providerUpdatedAt: string;
   sourceUrl: string;
 };
@@ -296,6 +314,31 @@ function liveMinuteFor(event: EspnEvent): string | undefined {
   return /^\d+(?:\+\d+)?['′]$/.test(clock.trim()) ? clock.trim() : undefined;
 }
 
+/**
+ * أهداف المباراة من تفاصيل ESPN: الدقيقة واللاعب والجهة.
+ * ركلات الترجيح برّه لأن نتيجتها مش جزء من النتيجة الأصلية.
+ */
+function scorersFor(event: EspnEvent, homeId?: string, awayId?: string): Scorer[] {
+  const details = event.competitions?.[0]?.details ?? [];
+  const scorers: Scorer[] = [];
+  for (const detail of details) {
+    if (!detail.scoringPlay || detail.shootout) continue;
+    const player = detail.athletesInvolved?.[0]?.displayName?.trim();
+    const minute = detail.clock?.displayValue?.trim() ?? "";
+    if (!player) continue;
+    const teamId = detail.team?.id ? String(detail.team.id) : "";
+    const side = homeId && teamId === String(homeId) ? "home" : awayId && teamId === String(awayId) ? "away" : undefined;
+    scorers.push({
+      minute,
+      player,
+      ...(side ? { side } : {}),
+      ...(detail.ownGoal ? { ownGoal: true } : {}),
+      ...(detail.penaltyKick ? { penalty: true } : {}),
+    });
+  }
+  return scorers;
+}
+
 function buildDocument(event: EspnEvent, competition: string, sourceUrl: string, updatedAt: string): MatchDoc | null {
   const competitors = event.competitions?.[0]?.competitors ?? [];
   const home = competitors.find((team) => team.homeAway === "home");
@@ -322,6 +365,7 @@ function buildDocument(event: EspnEvent, competition: string, sourceUrl: string,
     status,
     ...(hasBoth ? { homeScore, awayScore } : {}),
     ...(liveMinute ? { liveMinute } : {}),
+    ...(scored ? { scorers: scorersFor(event, home.id, away.id) } : {}),
     providerUpdatedAt: updatedAt,
     sourceUrl,
   };
@@ -529,8 +573,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ synced: false, reason: "no-fixtures-from-source", range: { start, end }, days }, { status: 502 });
   }
 
-  const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string }[]>(
-    `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate }`,
+  const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string; scorers?: Scorer[] }[]>(
+    `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate, scorers }`,
     { start, end },
   );
   const editorial = await client.fetch<({ _id: string } & Record<string, unknown>)[]>(
@@ -544,8 +588,15 @@ export async function GET(request: Request) {
   const editorialById = new Map(editorial.map((row) => [String(row._id), row]));
   const mutations: Record<string, unknown>[] = [];
 
+  const scorersById = new Map<string, Scorer[]>();
+  for (const row of existing) scorersById.set(String(row._id), row.scorers ?? []);
   for (const document of documents) {
     const merged: Record<string, unknown> = { ...document };
+    // المصدر مش بيبعت هدافين لكل المسابقات: اللي اتجمع قبل كده بيفضل مكانه.
+    const keptScorers = document.scorers && document.scorers.length > 0 ? document.scorers : scorersById.get(document._id) ?? [];
+    if (keptScorers.length > 0) merged.scorers = keptScorers;
+    const goals = (document.homeScore ?? 0) + (document.awayScore ?? 0);
+    if (document.status === "finished" && goals > 0 && keptScorers.length === 0) merged.scorersPending = true;
     const extra = editorialById.get(document._id);
     if (extra) for (const key of EDITORIAL_KEYS) if (extra[key] !== undefined) merged[key] = extra[key];
     mutations.push({ createOrReplace: merged });
