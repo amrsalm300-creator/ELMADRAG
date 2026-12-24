@@ -103,9 +103,9 @@ function StandingsGroup({ cards, columns, selectedKey, onToggle }: { cards: Stan
 }
 
 export function StandingsGrid({ primary, secondary }: { primary: StandingsCardData[]; secondary: StandingsCardData[] }) {
-  // جدول واحد مفتوح في الصفحة كلها: فتح دوري بيقفل اللي قبله. الدوري المصري مفتوح من الأول.
-  const all = [...primary, ...secondary];
-  const [selectedKey, setSelectedKey] = useState<string | null>(all.find((card) => card.key === "egypt")?.key ?? all[0]?.key ?? null);
+  // كل الجداول مقفولة في الأول، والجدول بيتفتح بس لما حد يدوس على الدوري.
+  // جدول واحد مفتوح في الصفحة كلها: فتح دوري بيقفل اللي قبله.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const toggle = (key: string) => setSelectedKey((current) => current === key ? null : key);
   return <section className="space-y-2" aria-label="ترتيب الدوريات">
     <h2 className="font-display text-xl text-lime">ترتيب الدوريات</h2>
