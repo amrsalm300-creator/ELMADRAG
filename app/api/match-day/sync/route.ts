@@ -484,10 +484,11 @@ export async function GET(request: Request) {
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   for (const league of TSDB_LEAGUES) {
     const rounds = roundsParam.length > 0 ? roundsParam : league.rounds ?? [];
+    // الجولات الأول: هي اللي فيها النتايج والمواعيد، ولو المفتاح رد 429 يبقى ما ضيّعناش الطلب عليها.
     const paths = [
+      ...rounds.map((round) => `eventsround.php?id=${league.id}&r=${round}&s=2026-2027`),
       `eventsnextleague.php?id=${league.id}`,
       `eventspastleague.php?id=${league.id}`,
-      ...rounds.map((round) => `eventsround.php?id=${league.id}&r=${round}&s=2026-2027`),
     ];
     for (const path of paths) {
       try {
@@ -499,7 +500,20 @@ export async function GET(request: Request) {
       } catch (error) {
         const message = error instanceof Error ? error.message : "unknown";
         tsdbErrors.push(`${path}: ${message}`);
-        if (message.includes("429")) break;
+        // 429 معناها إننا زوّدنا الطلبات: بنستنى شوية ونحاول مرة واحدة، وبعدها بنوقف.
+        if (message.includes("429")) {
+          await sleep(5000);
+          try {
+            const retry = await fetchTsdb(path);
+            for (const document of tsdbDocuments(league.id, league.name, retry, updatedAt)) {
+              if (document.matchDate < start || document.matchDate > end) continue;
+              byId.set(document.providerEventId, document);
+            }
+          } catch (retryError) {
+            tsdbErrors.push(`${path} (retry): ${retryError instanceof Error ? retryError.message : "unknown"}`);
+            break;
+          }
+        }
       }
       await sleep(1200);
     }
