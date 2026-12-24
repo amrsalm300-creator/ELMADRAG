@@ -49,8 +49,7 @@ import type {
  */
 async function sanityFetch<T>(query: string, params: Record<string, unknown>, fallback: T): Promise<T> {
   "use cache";
-  // نافذة قصيرة: مقال بيتعدل لازم يظهر فورًا، مش بعد دقايق.
-  cacheLife("seconds");
+  cacheLife("minutes");
   cacheTag("sanity");
   if (!isSanityConfigured) return fallback;
   return (await client.fetch<T>(query, params)) ?? fallback;
