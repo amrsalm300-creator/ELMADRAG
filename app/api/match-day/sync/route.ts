@@ -160,11 +160,63 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
       ...(finished ? { homeScore: home, awayScore: away } : {}),
       // TheSportsDB المجاني مش بيبعث هدافين، فالماتش المصري بينزل ولسه محتاج أسماء الهدافين من الصحافة.
       ...(finished && (home ?? 0) + (away ?? 0) > 0 ? { scorersPending: true } : {}),
+      // الدوري المصري بيتنقل على أون سبورت، ومفيش قناة تانية معتمدة لكل مباراة.
+      ...(leagueName === "الدوري المصري الممتاز" ? { previewChannels: ["أون سبورت"] } : {}),
       providerUpdatedAt: updatedAt,
       sourceUrl: `https://www.thesportsdb.com/league/${leagueId}`,
     });
   }
   return documents;
+}
+
+type TableRow = { team: string; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; points: number };
+
+/** جدول الدوري من النتايج نفسها: كل مباراة خلصت بتتحسب مرة واحدة لكل فريق. */
+function buildTable(events: TsdbEvent[]): TableRow[] {
+  const rows = new Map<string, TableRow>();
+  const rowFor = (team: string) => {
+    let row = rows.get(team);
+    if (!row) {
+      row = { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 };
+      rows.set(team, row);
+    }
+    return row;
+  };
+  for (const event of events) {
+    const status = String(event.strStatus ?? "").toUpperCase();
+    if (!/^(FT|AET|PEN)/.test(status)) continue;
+    if (!event.strHomeTeam || !event.strAwayTeam) continue;
+    const home = event.intHomeScore === null || event.intHomeScore === undefined ? undefined : Number(event.intHomeScore);
+    const away = event.intAwayScore === null || event.intAwayScore === undefined ? undefined : Number(event.intAwayScore);
+    if (home === undefined || away === undefined || !Number.isFinite(home) || !Number.isFinite(away)) continue;
+    const homeRow = rowFor(event.strHomeTeam);
+    const awayRow = rowFor(event.strAwayTeam);
+    homeRow.played += 1;
+    awayRow.played += 1;
+    homeRow.goalsFor += home;
+    homeRow.goalsAgainst += away;
+    awayRow.goalsFor += away;
+    awayRow.goalsAgainst += home;
+    if (home > away) {
+      homeRow.won += 1;
+      homeRow.points += 3;
+      awayRow.lost += 1;
+    } else if (home < away) {
+      awayRow.won += 1;
+      awayRow.points += 3;
+      homeRow.lost += 1;
+    } else {
+      homeRow.drawn += 1;
+      awayRow.drawn += 1;
+      homeRow.points += 1;
+      awayRow.points += 1;
+    }
+  }
+  return [...rows.values()].sort((a, b) =>
+    b.points - a.points
+    || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst)
+    || b.goalsFor - a.goalsFor
+    || a.team.localeCompare(b.team));
 }
 
 /** المسابقات اللي الموقع بيعتمدها، ومعاها بطولات كبار تانية بتلعب في نفس الأيام. */
@@ -467,6 +519,28 @@ export async function GET(request: Request) {
     .split(",")
     .map((value) => Number(value.trim()))
     .filter((value) => Number.isSafeInteger(value) && value > 0);
+  // ?standings=egypt: جدول الدوري المصري من نتايج الجولات ١-١٢ (قراءة بس، مفيش كتابة).
+  if (url.searchParams.get("standings") === "egypt") {
+    const rounds = Number(url.searchParams.get("rounds") ?? "12") || 12;
+    const events: TsdbEvent[] = [];
+    const errors: string[] = [];
+    for (let round = 1; round <= rounds; round += 1) {
+      try {
+        events.push(...(await fetchTsdb(`eventsround.php?id=4829&r=${round}&s=2026-2027`)));
+      } catch (error) {
+        errors.push(`round ${round}: ${error instanceof Error ? error.message : "unknown"}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    const table = buildTable(events);
+    return NextResponse.json({
+      standings: table,
+      rounds,
+      matchesUsed: events.filter((event) => /^(FT|AET|PEN)/.test(String(event.strStatus ?? "").toUpperCase())).length,
+      ...(errors.length > 0 ? { errors } : {}),
+    });
+  }
+
   const token = process.env.SANITY_API_TOKEN;
   if (!isSanityConfigured || !token) {
     return NextResponse.json(
@@ -618,6 +692,7 @@ export async function GET(request: Request) {
     if (keptScorers.length > 0) merged.scorers = keptScorers;
     const goals = (document.homeScore ?? 0) + (document.awayScore ?? 0);
     if (document.status === "finished" && goals > 0 && keptScorers.length === 0) merged.scorersPending = true;
+    else delete merged.scorersPending;
     const extra = editorialById.get(document._id);
     if (extra) for (const key of EDITORIAL_KEYS) if (extra[key] !== undefined) merged[key] = extra[key];
     mutations.push({ createOrReplace: merged });
