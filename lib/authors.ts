@@ -3,6 +3,8 @@
  * الاسم هنا هو نفسه اللي بيظهر في سطر الكاتب جوه المقال، وفي بيانات Article المنظمة،
  * وليه صفحة كاتب على /authors/<slug> فيها مقالاته.
  */
+import { classifyPost } from "@/lib/taxonomy";
+
 export type Author = {
   slug: string;
   name: string;
@@ -28,5 +30,15 @@ export const authorByName = (name?: string | null): Author | null => {
   return AUTHORS.find((author) => author.name === clean) ?? null;
 };
 
-/** اللي بيتكتب على المقال: الاسم المسجل لو من الكتّاب المعروفين، وإلا المسؤول عن المدرج. */
-export const authorForPost = (name?: string | null): Author => authorByName(name) ?? ACCOUNTABLE_EDITOR;
+/**
+ * القسمة على الكتّاب قاعدة على تصنيف المقال، مش قايمة سلاجات:
+ * كل مقال تصنيفه «تحليل» بيتكتب باسم يوسف عمرو سالم، وأي حاجة تانية
+ * (أخبار، تقارير مباريات، مواعيد، انتقالات، ألعاب أخرى) باسم عمرو سالم،
+ * وأي مقال تصنيفه مش واضح بيروح لعمرو كمان. الاسم المسجل في Sanity لو من
+ * الكتّاب المعروفين بياخد الأولوية على القاعدة.
+ */
+export const authorForPost = (post: { title: string; author?: string | null; section?: string | null; footballType?: string | null; team?: string | null; category?: { slug: string } | null }): Author => {
+  const explicit = authorByName(post.author);
+  if (explicit) return explicit;
+  return classifyPost(post).type === "analysis" ? AUTHORS[1] : ACCOUNTABLE_EDITOR;
+};
