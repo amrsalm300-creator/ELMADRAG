@@ -66,27 +66,36 @@ function espnLeagueId(event: EspnEvent): string | null {
   return match ? match[1] : null;
 }
 
-/** بنتعلم رقم كل بطولة من الـendpoint بتاعها، والاسم اللي بناخده هو اللي ESPN بترجعه لنفسها. */
-async function probeLeagueIds(date: string): Promise<Map<string, string>> {
+/**
+ * بنتعلم رقم البطولة من الـendpoint بتاعها (سعودي/أبطال أوروبا/الدوري الأوروبي).
+ * بنسأل عن نفس اليوم اللي ظهر فيه رقم مجهول، والاسم لازم يطابق اللي طلبناه.
+ */
+async function probeLeagueIds(dates: string[]): Promise<Map<string, string>> {
   const found = new Map<string, string>();
-  await Promise.all(
-    ESPN_PROBE_LEAGUES.map(async (league) => {
+  const pending = [...ESPN_PROBE_LEAGUES];
+  for (const date of dates) {
+    if (pending.length === 0) break;
+    for (let index = pending.length - 1; index >= 0; index -= 1) {
+      const league = pending[index];
       try {
         const response = await fetch(
           `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${date}&limit=100`,
           { cache: "no-store" },
         );
-        if (!response.ok) return;
+        if (!response.ok) continue;
         const json = (await response.json()) as { leagues?: { id?: string; name?: string }[]; events?: EspnEvent[] };
-        if (!json.events || json.events.length === 0) return;
+        if (!json.events || json.events.length === 0) continue;
         const id = json.leagues?.[0]?.id;
         const name = json.leagues?.[0]?.name;
-        if (id && name === league.name) found.set(id, name);
+        if (id && name === league.name) {
+          found.set(id, name);
+          pending.splice(index, 1);
+        }
       } catch {
-        // البطولة دي مش متاحة النهاردة: مش مشكلة.
+        // مش متاحة في اليوم ده: بنجرب يوم تاني.
       }
-    }),
-  );
+    }
+  }
   return found;
 }
 
@@ -97,8 +106,8 @@ async function probeLeagueIds(date: string): Promise<Map<string, string>> {
  */
 const TSDB_KEY = "123";
 const TSDB_LEAGUES: { id: string; name: string; rounds?: number[] }[] = [
-  // كل الجولات اللي اتلعبت واللي جاية: الشهر اللي فات نتايج والشهر الجاي مواعيد.
-  { id: "4829", name: "الدوري المصري الممتاز", rounds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] },
+  // النافذة اليومية بتحتاج الجولات القريبة بس؛ التعبئة بتحدد الجولات بالباراميتر rounds.
+  { id: "4829", name: "الدوري المصري الممتاز", rounds: [12, 13, 14] },
   { id: "5185", name: "كأس الرابطة المصرية" },
 ];
 
@@ -393,6 +402,11 @@ export async function GET(request: Request) {
   const fromParam = url.searchParams.get("from");
   const toParam = url.searchParams.get("to");
   const isDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/u.test(value));
+  // ?rounds=8,9 لتعبئة جولات معينة (المفتاح المجاني بيدّي 429 لو زودنا الطلبات).
+  const roundsParam = (url.searchParams.get("rounds") ?? "")
+    .split(",")
+    .map((value) => Number(value.trim()))
+    .filter((value) => Number.isSafeInteger(value) && value > 0);
   const token = process.env.SANITY_API_TOKEN;
   if (!isSanityConfigured || !token) {
     return NextResponse.json(
@@ -418,29 +432,18 @@ export async function GET(request: Request) {
   const byId = new Map<string, MatchDoc>();
   const days: { date: string; source: number; kept: number; failed?: string }[] = [];
 
-  // أرقام البطولات اللي مش في الجدول الثابت بنتعلمها من ESPN نفسها، مرة واحدة لكل مزامنة.
-  const probed = await probeLeagueIds(today.replace(/-/g, ""));
-
+  // المرور الأول: بنجيب أيام النافذة كلها ونحفظ الأحداث، عشان نعرف أرقام البطولات المجهولة.
+  const fetched: { day: string; events: EspnEvent[]; boardUrl: string }[] = [];
+  const unknownDates = new Set<string>();
   for (let day = shiftDay(start, -1); day <= shiftDay(end, 1); day = shiftDay(day, 1)) {
-    const label = { date: day, source: 0, kept: 0 } as { date: string; source: number; kept: number; failed?: string };
+    const label = { date: day, source: 0, kept: 0, skipped: 0 } as { date: string; source: number; kept: number; skipped: number; failed?: string };
     try {
       const { events, boardUrl } = await fetchDay(day);
       label.source = events.length;
+      fetched.push({ day, events, boardUrl });
       for (const event of events) {
-        if (!event.date) continue;
-        const matchDate = cairoDate(event.date);
-        if (matchDate < start || matchDate > end) continue;
         const id = espnLeagueId(event);
-        if (!id) continue;
-        const competition = ESPN_LEAGUE_IDS[id] ?? probed.get(id);
-        // رقم بطولة مش متأكدين منه: بنسيب المباراة بدل ما نسميها باسم غلط.
-        if (!competition) continue;
-        if (EXCLUDED.test(competition)) continue;
-        if (!SUPPORTED.test(competition)) continue;
-        const document = buildDocument(event, competition, boardUrl, updatedAt);
-        if (!document) continue;
-        byId.set(document.providerEventId, document);
-        label.kept += 1;
+        if (id && !ESPN_LEAGUE_IDS[id]) unknownDates.add(day.replaceAll("-", ""));
       }
     } catch (error) {
       label.failed = error instanceof Error ? error.message : "unknown";
@@ -448,12 +451,43 @@ export async function GET(request: Request) {
     days.push(label);
   }
 
-  // الدوري المصري من TheSportsDB: القادم + آخر النتايج.
+  // المرور التاني: بنتعلم أرقام البطولات المجهولة من الـendpoint بتاعها، وبعدها بنبني المستندات.
+  const probed = unknownDates.size > 0 ? await probeLeagueIds([...unknownDates].sort()) : new Map<string, string>();
+  const byDay = new Map(days.map((label) => [label.date, label]));
+  for (const { day, events, boardUrl } of fetched) {
+    const label = byDay.get(day);
+    if (!label) continue;
+    for (const event of events) {
+      if (!event.date) continue;
+      const matchDate = cairoDate(event.date);
+      if (matchDate < start || matchDate > end) continue;
+      const id = espnLeagueId(event);
+      if (!id) continue;
+      const competition = ESPN_LEAGUE_IDS[id] ?? probed.get(id);
+      // رقم بطولة مش متأكدين منه: بنسيب المباراة بدل ما نسميها باسم غلط.
+      if (!competition) {
+        label.skipped += 1;
+        continue;
+      }
+      if (EXCLUDED.test(competition)) continue;
+      if (!SUPPORTED.test(competition)) continue;
+      const document = buildDocument(event, competition, boardUrl, updatedAt);
+      if (!document) continue;
+      byId.set(document.providerEventId, document);
+      label.kept += 1;
+    }
+  }
+
+  // الدوري المصري من TheSportsDB: القادم + آخر النتايج + جولات محددة.
+  // المفتاح المجاني بيرفض الطلبات السريعة (429)، فبنمشي طلب ورا طلب بفاصل، وبنطلع الأخطاء في الرد.
+  const tsdbErrors: string[] = [];
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   for (const league of TSDB_LEAGUES) {
+    const rounds = roundsParam.length > 0 ? roundsParam : league.rounds ?? [];
     const paths = [
       `eventsnextleague.php?id=${league.id}`,
       `eventspastleague.php?id=${league.id}`,
-      ...(league.rounds ?? []).map((round) => `eventsround.php?id=${league.id}&r=${round}&s=2026-2027`),
+      ...rounds.map((round) => `eventsround.php?id=${league.id}&r=${round}&s=2026-2027`),
     ];
     for (const path of paths) {
       try {
@@ -462,9 +496,12 @@ export async function GET(request: Request) {
           if (document.matchDate < start || document.matchDate > end) continue;
           byId.set(document.providerEventId, document);
         }
-      } catch {
-        // مصدر مساعد: فشله مايوقفش المزامنة الأساسية.
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "unknown";
+        tsdbErrors.push(`${path}: ${message}`);
+        if (message.includes("429")) break;
       }
+      await sleep(1200);
     }
   }
 
@@ -553,6 +590,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     synced: true,
+    ...(tsdbErrors.length > 0 ? { tsdbErrors } : {}),
     postsPublished: published.length,
     coversAttached: coversAttached.length,
     source: "ESPN Soccer Scoreboard (public)",
