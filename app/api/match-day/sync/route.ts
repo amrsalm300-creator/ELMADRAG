@@ -313,29 +313,45 @@ type BatchPost = {
 
 /** المقالات بتتكتب وتتراجع في content/posts.json، والرابط ده بينشرها بنفس المعرّف. */
 function postMutations(posts: BatchPost[], fallbackDate: string) {
-  return posts
-    .filter((post) => post.slug && post.title)
-    .map((post) => ({
-      createOrReplace: {
-        _id: `post-${post.slug}`,
+  // createIfNotExists + patch بدل createOrReplace: المستند ما بيختفيش ولا لحظة،
+  // فالصفحة ما بترجعش 404 وقت المزامنة.
+  const mutations: Record<string, unknown>[] = [];
+  for (const post of posts) {
+    if (!post.slug || !post.title) continue;
+    const id = `post-${post.slug}`;
+    mutations.push({
+      createIfNotExists: {
+        _id: id,
         _type: "post",
         title: post.title,
         slug: { _type: "slug", current: post.slug },
-        section: post.section ?? "football",
-        ...(post.footballType ? { footballType: post.footballType } : {}),
-        ...(post.league ? { league: post.league } : {}),
-        ...(post.team ? { team: post.team } : {}),
-        ...(post.excerpt ? { excerpt: post.excerpt } : {}),
-        ...(post.author ? { author: post.author } : {}),
         publishedAt: post.publishedAt ?? fallbackDate,
-        body: (post.body ?? []).map((text) => ({
-          _type: "block",
-          style: "normal",
-          markDefs: [],
-          children: [{ _type: "span", marks: [], text }],
-        })),
       },
-    }));
+    });
+    mutations.push({
+      patch: {
+        id,
+        set: {
+          title: post.title,
+          slug: { _type: "slug", current: post.slug },
+          section: post.section ?? "football",
+          ...(post.footballType ? { footballType: post.footballType } : {}),
+          ...(post.league ? { league: post.league } : {}),
+          ...(post.team ? { team: post.team } : {}),
+          ...(post.excerpt ? { excerpt: post.excerpt } : {}),
+          ...(post.author ? { author: post.author } : {}),
+          publishedAt: post.publishedAt ?? fallbackDate,
+          body: (post.body ?? []).map((text) => ({
+            _type: "block",
+            style: "normal",
+            markDefs: [],
+            children: [{ _type: "span", marks: [], text }],
+          })),
+        },
+      },
+    });
+  }
+  return mutations;
 }
 
 export async function GET() {
@@ -456,20 +472,24 @@ export async function GET() {
   const coversAttached: string[] = [];
   try {
     const ids = posts.map((post) => `post-${post.slug}`);
-    const withImage = await client.fetch<string[]>(`*[_id in $ids && defined(mainImage.asset)]._id`, { ids });
-    const hasImage = new Set(withImage);
+    const current = await client.fetch<{ _id: string; coverFile?: string; hasImage?: boolean }[]>(
+      `*[_id in $ids]{ _id, coverFile, "hasImage": defined(mainImage.asset) }`,
+      { ids },
+    );
+    const state = new Map(current.map((row) => [row._id, row]));
     for (const post of posts) {
       const id = `post-${post.slug}`;
-      // لو المقال معرّف له كوفر بإصدار (cover)، بنرفعه كل مرة عشان الصورة تتحدث مع الخبر.
-      if (hasImage.has(id) && !post.cover) continue;
       const coverFile = post.cover || `${post.slug}.jpg`;
+      const row = state.get(id);
+      // لو نفس ملف الكوفر اتربط قبل كده، مش بنرفعه تاني.
+      if (row?.hasImage && row.coverFile === coverFile) continue;
       const response = await fetch(`https://elmadrag.vercel.app/covers/${coverFile}`, { cache: "no-store" });
       if (!response.ok) continue;
       const buffer = Buffer.from(await response.arrayBuffer());
       const asset = await client.assets.upload("image", buffer, { filename: `${post.slug}.jpg` });
       await client
         .patch(id)
-        .set({ mainImage: { _type: "image", asset: { _type: "reference", _ref: asset._id }, alt: post.title } })
+        .set({ mainImage: { _type: "image", asset: { _type: "reference", _ref: asset._id }, alt: post.title }, coverFile })
         .commit();
       coversAttached.push(post.slug);
     }
