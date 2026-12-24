@@ -38,10 +38,16 @@ export const SITE = {
   ] as { label: string; href: string }[],
   /** تاريخ آخر مراجعة لصفحات الخصوصية والشروط. */
   legalUpdatedAt: "2026-12-22",
+  /** تاريخ آخر مراجعة لصفحة الخصوصية تحديدًا (اتحدثت لما اتضافت النسخة الإنجليزية). */
+  privacyUpdatedAt: "2026-12-24",
 };
 
 export const legalUpdatedLabel = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(
   new Date(`${SITE.legalUpdatedAt}T12:00:00.000Z`),
+);
+
+export const privacyUpdatedLabel = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(
+  new Date(`${SITE.privacyUpdatedAt}T12:00:00.000Z`),
 );
 
 /** رابط mailto بموضوع جاهز، أو undefined لو البريد مش معتمد. */
