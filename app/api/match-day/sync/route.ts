@@ -97,8 +97,8 @@ async function probeLeagueIds(date: string): Promise<Map<string, string>> {
  */
 const TSDB_KEY = "123";
 const TSDB_LEAGUES: { id: string; name: string; rounds?: number[] }[] = [
-  // الجولات ١٢ و١٣ بتغطي نافذة المزامنة (٢٢–٣٠ ديسمبر) ونتايج النهاردة كمان.
-  { id: "4829", name: "الدوري المصري الممتاز", rounds: [12, 13] },
+  // كل الجولات اللي اتلعبت واللي جاية: الشهر اللي فات نتايج والشهر الجاي مواعيد.
+  { id: "4829", name: "الدوري المصري الممتاز", rounds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] },
   { id: "5185", name: "كأس الرابطة المصرية" },
 ];
 
