@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ACCOUNTABLE_EDITOR, authorForPost, authorPath } from "@/lib/authors";
 import Link from "next/link";
 import { PortableText, type PortableTextComponents } from "next-sanity";
 import { urlFor } from "@/sanity/lib/image";
@@ -227,6 +228,7 @@ export const bodyComponents: PortableTextComponents = {
 
 export function ArticleView({ post }: { post: Post }) {
   const kind = classifyPost(post);
+  const author = authorForPost(post.author);
   const { content, sources } = splitSources(post.body);
   const section = kind.section === "other" ? { title: "الألعاب الأخرى", href: "/other-sports" } : { title: "أخبار الكرة", href: "/articles" };
   return (
@@ -243,7 +245,7 @@ export function ArticleView({ post }: { post: Post }) {
       <Link href={kindHref(kind)}><Tag>{kindLabel(kind)}</Tag></Link>
       <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl"><BidiSafeTitle title={post.title} /></h1>
       <p className="mt-3 text-sm text-ink-muted">
-        {post.author && <>بقلم {post.author} · </>}
+        بقلم <Link href={authorPath(author)} className="font-bold text-lime hover:underline">{author.name}</Link> · 
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
       </p>
       <Cover post={post} priority sizes="(min-width: 768px) 768px, 100vw" className="mt-6 aspect-video w-full rounded-xl" />
@@ -253,6 +255,9 @@ export function ArticleView({ post }: { post: Post }) {
       </div>
       <ArticleSources sources={sources} />
       <ShareButtons title={post.title} path={`/articles/${encodeURIComponent(post.slug)}`} />
+      <p className="mt-8 border-t border-line pt-4 text-sm text-ink-muted">
+        المسؤول عن المدرج: <Link href={authorPath(ACCOUNTABLE_EDITOR)} className="font-bold text-lime hover:underline">{ACCOUNTABLE_EDITOR.name}</Link>
+      </p>
     </article>
   );
 }

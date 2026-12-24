@@ -1,4 +1,5 @@
 import { SITE, SITE_URL, absoluteUrl } from "@/lib/site";
+import { ACCOUNTABLE_EDITOR, authorPath } from "@/lib/authors";
 
 /*
  * بيانات منظمة (Schema.org) بتساعد جوجل يفهم الصفحة: مين الناشر، المقال اتنشر امتى وكاتبه مين،
@@ -24,6 +25,8 @@ export const publisher: Json = {
   logo: { "@type": "ImageObject", url: LOGO },
   ...(SITE.contactEmail ? { email: SITE.contactEmail } : {}),
   sameAs: SITE.social.map((item) => item.href),
+  // المسؤول عن المحتوى: نفس الاسم اللي في صفحة من نحن وآخر كل مقال.
+  editor: { "@type": "Person", name: ACCOUNTABLE_EDITOR.name, url: absoluteUrl(authorPath(ACCOUNTABLE_EDITOR)) },
 };
 
 /** للرئيسية: الموقع نفسه والناشر وخانة البحث. */
@@ -47,7 +50,7 @@ export function siteJsonLd(): Json[] {
   ];
 }
 
-export function articleJsonLd(input: { title: string; description?: string; path: string; image?: string; publishedAt: string; updatedAt?: string; author?: string; section?: string }): Json {
+export function articleJsonLd(input: { title: string; description?: string; path: string; image?: string; publishedAt: string; updatedAt?: string; author?: { name: string; url?: string }; editor?: { name: string; url?: string }; section?: string }): Json {
   return {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
@@ -57,7 +60,10 @@ export function articleJsonLd(input: { title: string; description?: string; path
     image: input.image ? [input.image] : [LOGO],
     datePublished: input.publishedAt,
     dateModified: input.updatedAt ?? input.publishedAt,
-    author: input.author ? { "@type": "Person", name: input.author } : { "@type": "Organization", name: SITE.name, url: SITE_URL },
+    author: input.author
+      ? { "@type": "Person", name: input.author.name, ...(input.author.url ? { url: input.author.url } : {}) }
+      : { "@type": "Organization", name: SITE.name, url: SITE_URL },
+    editor: input.editor ? { "@type": "Person", name: input.editor.name, ...(input.editor.url ? { url: input.editor.url } : {}) } : undefined,
     publisher,
     articleSection: input.section,
     inLanguage: "ar",
