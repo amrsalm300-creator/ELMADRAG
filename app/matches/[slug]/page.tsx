@@ -7,6 +7,7 @@ import { ContentPage } from "@/components/ContentPage";
 import { JsonLd, matchJsonLd } from "@/components/JsonLd";
 import { arabicSlug } from "@/lib/match-day";
 import { getMatchByProviderId, getMatchRatingCount } from "@/sanity/lib/fetch";
+import { matchHasRealContent } from "@/lib/seo-indexing";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description = scored
     ? `نتيجة مباراة ${match.homeTeam} و${match.awayTeam} في ${match.competition} يوم ${day}، وتقييمات اللاعبين ومصدر التفاصيل.`
     : `موعد مباراة ${match.homeTeam} و${match.awayTeam} في ${match.competition} يوم ${day} الساعة ${time} بتوقيت القاهرة.`;
-  return pageMetadata({ title, description, path });
+  // صفحة من غير معاينة منشورة = صفحة رقيقة: بتشتغل للناس بس مش بتتفهرس.
+  return pageMetadata({ title, description, path, noindex: !matchHasRealContent(match) });
 }
 
 async function MatchContents({ params }: { params: Promise<{ slug: string }> }) {
