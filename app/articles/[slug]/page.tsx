@@ -70,7 +70,13 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
   const { slug } = await params;
   if (slug === PLACEHOLDER) notFound();
 
-  const post = await getPost(slug);
+  // المزامنة بتحدّث المقالات كل شوية؛ لو الاستعلام رجع فاضي لحظة التحديث،
+  // بنحاول تاني قبل ما نعلن إن المقال مش موجود، عشان اللينك المنشور ما يقعش.
+  let post = await getPost(slug);
+  if (!post) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    post = await getPost(slug);
+  }
   if (!post) notFound();
 
   const path = `/articles/${encodeURIComponent(post.slug)}`;
