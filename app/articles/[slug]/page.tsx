@@ -82,7 +82,7 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
   if (!post) notFound();
 
   const path = `/articles/${encodeURIComponent(post.slug)}`;
-  const author = authorForPost(post.author);
+  const author = authorForPost(post);
   return (
     <>
       <JsonLd data={[
