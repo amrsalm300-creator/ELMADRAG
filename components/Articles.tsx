@@ -228,7 +228,7 @@ export const bodyComponents: PortableTextComponents = {
 
 export function ArticleView({ post }: { post: Post }) {
   const kind = classifyPost(post);
-  const author = authorForPost(post.author);
+  const author = authorForPost(post);
   const { content, sources } = splitSources(post.body);
   const section = kind.section === "other" ? { title: "الألعاب الأخرى", href: "/other-sports" } : { title: "أخبار الكرة", href: "/articles" };
   return (
