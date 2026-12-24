@@ -10,13 +10,15 @@ export type LegalSection = { id: string; title: string; body: ReactNode };
  * قالب صفحات المعلومات (من نحن، الخصوصية، الشروط، التواصل):
  * عنوان ومقدمة، وفهرس جانبي بيثبت وانت بتنزل، وأقسام مرقّمة ليها روابط مباشرة.
  */
-export function LegalPage({ title, active, intro, updated, sections, aside }: {
+export function LegalPage({ title, active, intro, updated, sections, aside, after }: {
   title: string;
   active: string;
   intro: ReactNode;
   updated?: string;
   sections: LegalSection[];
   aside?: ReactNode;
+  /** بلوك بيتعرض بعد الأقسام، زي النسخة الإنجليزية من السياسة. */
+  after?: ReactNode;
 }) {
   return (
     <>
@@ -57,6 +59,7 @@ export function LegalPage({ title, active, intro, updated, sections, aside }: {
             ))}
           </div>
         </div>
+        {after}
       </main>
       <SiteFooter />
     </>
