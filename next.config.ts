@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // صور المقالات بتيجي من Sanity
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io" }],
+    // الصور مابتتغيرش: سنة كاملة كاش بدل ٦٠ ثانية، ومقاسات أقل = تحويلات أقل.
+    minimumCacheTTL: 31536000,
+    deviceSizes: [640, 1080, 1920],
+    imageSizes: [64, 128, 256],
   },
   turbopack: {
     rules: {
