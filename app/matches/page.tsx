@@ -127,7 +127,7 @@ function PreviewCard({ match }: { match: MatchDayItem }) {
         {match.competition && <span className="absolute top-2 start-2 rounded-md bg-lime px-2 py-0.5 text-[11px] font-bold text-on-lime shadow">{match.competition}</span>}
       </span>
       <span className="flex flex-1 flex-col gap-1.5 p-3">
-        <span className="line-clamp-2 font-bold leading-snug group-hover:text-lime">{match.previewTitle}</span>
+        <span className="line-clamp-2 text-base font-bold leading-snug group-hover:text-lime">{match.previewTitle}</span>
         <span className="text-xs text-ink-muted">{home} × {away}</span>
         <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-[11px] text-ink-muted">
           <time dateTime={match.kickoffAt} className="font-bold text-ink">{previewDate.format(new Date(match.kickoffAt))} · {matchTimeFormatter.format(new Date(match.kickoffAt))}</time>
