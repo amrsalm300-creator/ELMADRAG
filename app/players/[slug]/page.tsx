@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
 import { getPlayerMatches } from "@/sanity/lib/fetch";
@@ -77,6 +79,16 @@ async function PlayerContents({ params, searchParams }: { params: Promise<{ slug
   }
 
   return <div className="space-y-5">
+    <JsonLd data={[
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        name: arabicPlayerName(player),
+        url: absoluteUrl(`/players/${encodeURIComponent(playerId)}`),
+        ...(team ? { memberOf: { "@type": "SportsTeam", name: arabicTeamName(team) } } : {}),
+      },
+      breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "التقييمات", path: "/ratings" }, { name: arabicPlayerName(player), path: `/players/${encodeURIComponent(playerId)}` }]),
+    ]} />
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="font-display text-3xl text-lime">{arabicPlayerName(player)}</h1>
