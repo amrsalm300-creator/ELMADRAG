@@ -10,7 +10,8 @@ import { SectionTitle } from "@/components/ui";
 import { ViewTracker } from "@/components/ViewTracker";
 import { JsonLd, articleJsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
 import { postSideItem, SidePostList, WithSidebars } from "@/components/SidePostList";
-import { getLatestEgyptStandings, getLatestPosts, getPost, getPostSlugs } from "@/sanity/lib/fetch";
+import { getLatestPosts, getPost, getPostSlugs, getStandingsCards } from "@/sanity/lib/fetch";
+import type { StandingsRow } from "@/sanity/lib/types";
 import { classifyPost, filterByKind, FOOTBALL_TYPES, type FootballType } from "@/lib/taxonomy";
 import type { PostCard } from "@/sanity/lib/types";
 import { urlFor } from "@/sanity/lib/image";
@@ -84,8 +85,16 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
 
   const path = `/articles/${encodeURIComponent(post.slug)}`;
   const author = authorForPost(post);
-  // صفحة الترتيب: الجدول بيتقرا من سانيتي، ولو مش موجود بنكتب سطر بدل صندوق فاضي.
-  const standings = post.slug === "standings-egypt-2026" ? await getLatestEgyptStandings() : null;
+  // صفحة الترتيب: الجدول بيتقرا من مستند الترتيب في سانيتي. مفيش بيانات = سطر «الجدول بيتحدث» بدل صندوق فاضي.
+  const standingsCard = post.slug.startsWith("standings-")
+    ? (await getStandingsCards()).find((card) => card.slug === post.slug) ?? null
+    : null;
+  const standingsRows: StandingsRow[] = (standingsCard?.leagueTable ?? []).flatMap((row, index) =>
+    typeof row.team === "string" && row.team.trim()
+      ? [{ position: row.position || index + 1, team: row.team, played: row.played, won: row.won, drawn: row.drawn, lost: row.lost, goalsFor: row.goalsFor, goalsAgainst: row.goalsAgainst, points: row.points }]
+      : [],
+  );
+  const standingsStamp = standingsCard?.standingsUpdatedAt ?? standingsCard?.publishedAt ?? null;
   return (
     <>
       <JsonLd data={[
@@ -108,11 +117,16 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
         left={<Suspense fallback={null}><SideCategories current={post} /></Suspense>}
       >
         <ArticleView post={post} />
-        {post.slug === "standings-egypt-2026" && (
+        {post.slug.startsWith("standings-") && (
           <section className="mt-8 space-y-3">
             <SectionTitle>الجدول</SectionTitle>
-            {standings && standings.rows.length > 0 ? (
-              <StandingsTable rows={standings.rows} caption={post.title} />
+            {standingsRows.length > 0 ? (
+              <>
+                <StandingsTable rows={standingsRows} caption={post.title} />
+                <p className="text-xs text-ink-muted">
+                  آخر تحديث: {standingsStamp ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(standingsStamp)) : "—"}
+                </p>
+              </>
             ) : (
               <p className="rounded-xl border border-line bg-surface-raised p-5 text-ink-muted">الجدول بيتحدث.</p>
             )}
