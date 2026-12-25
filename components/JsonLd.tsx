@@ -71,7 +71,15 @@ export function articleJsonLd(input: { title: string; description?: string; path
 }
 
 export function matchJsonLd(input: { path: string; competition: string; homeTeam: string; awayTeam: string; kickoffAt: string; status: string; homeScore?: number; awayScore?: number; image?: string; description?: string; venue?: string; venueCity?: string }): Json {
-  const eventStatus = input.status === "postponed" ? "https://schema.org/EventPostponed" : "https://schema.org/EventScheduled";
+  // الحالة بتتبع الماتش نفسه: المؤجلة EventPostponed، والملغية EventCancelled،
+  // واللي خلصت مابنكتبلهاش حالة خالص لأنها مش حدث قادم.
+  const eventStatus = input.status === "postponed"
+    ? "https://schema.org/EventPostponed"
+    : input.status === "canceled" || input.status === "cancelled"
+      ? "https://schema.org/EventCancelled"
+      : input.status === "finished"
+        ? undefined
+        : "https://schema.org/EventScheduled";
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
@@ -79,10 +87,9 @@ export function matchJsonLd(input: { path: string; competition: string; homeTeam
     description: input.description ?? `${input.competition}: ${input.homeTeam} ضد ${input.awayTeam}`,
     url: absoluteUrl(input.path),
     startDate: input.kickoffAt,
-    eventStatus,
+    ...(eventStatus ? { eventStatus } : {}),
     sport: "Soccer",
     image: input.image ? [input.image] : undefined,
-    superEvent: { "@type": "SportsEvent", name: input.competition },
     // المنظّم هو المسابقة نفسها، والملعب مش في بياناتنا فمش بنكتبه.
     organizer: { "@type": "SportsOrganization", name: input.competition },
     // المكان بنكتبه بس لما الملعب يبقى موجود في بيانات الماتش؛ مش بنخترع ملعب.
