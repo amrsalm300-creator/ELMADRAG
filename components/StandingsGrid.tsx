@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { StandingsTable } from "@/components/StandingsTable";
+import type { StandingsRow } from "@/sanity/lib/types";
 
 export type StandingsCardRow = { position?: number; team?: string; played?: number; won?: number; drawn?: number; lost?: number; goalsFor?: number; goalsAgainst?: number; points?: number };
 
@@ -64,30 +66,9 @@ function StandingsPanel({ card }: { card: StandingsCardData }) {
       {roundLabel(card.rows) && <span className="text-xs font-bold text-ink">{roundLabel(card.rows)}</span>}
     </div>
     {card.rows.length > 0 ? <div className="mt-2 overflow-x-auto">
-      <table className="w-full text-sm sm:min-w-[420px]">
-        <caption className="sr-only">ترتيب {card.name}</caption>
-        <thead><tr className="border-b border-line text-ink-muted">
-          <th scope="col" className={`${cell} text-start`}>#</th>
-          <th scope="col" className={`${cell} text-start`}>الفريق</th>
-          <th scope="col" className={`${cell} text-end`}>لعب</th>
-          <th scope="col" className={`${cell} hidden text-end sm:table-cell`}>ف</th>
-          <th scope="col" className={`${cell} hidden text-end sm:table-cell`}>ت</th>
-          <th scope="col" className={`${cell} hidden text-end sm:table-cell`}>خ</th>
-          <th scope="col" className={`${cell} text-end`}>+/-</th>
-          <th scope="col" className={`${cell} text-end`}>نقاط</th>
-        </tr></thead>
-        <tbody>{card.rows.map((row, index) => <tr key={`${card.key}-${row.team ?? index}`} className="border-b border-line/50 last:border-0">
-          <td className={`${cell} tabular-nums`}>{number.format(row.position ?? index + 1)}</td>
-          <td className={`${cell} font-bold`}>{row.team}</td>
-          <td className={`${cell} text-end tabular-nums`}>{number.format(row.played ?? 0)}</td>
-          <td className={`${cell} hidden text-end tabular-nums sm:table-cell`}>{number.format(row.won ?? 0)}</td>
-          <td className={`${cell} hidden text-end tabular-nums sm:table-cell`}>{number.format(row.drawn ?? 0)}</td>
-          <td className={`${cell} hidden text-end tabular-nums sm:table-cell`}>{number.format(row.lost ?? 0)}</td>
-          <td className={`${cell} text-end tabular-nums`}>{number.format((row.goalsFor ?? 0) - (row.goalsAgainst ?? 0))}</td>
-          <td className={`${cell} text-end font-bold text-lime tabular-nums`}>{number.format(row.points ?? 0)}</td>
-        </tr>)}</tbody>
-      </table>
+      <StandingsTable rows={card.rows as unknown as StandingsRow[]} caption={`ترتيب ${card.name}`} />
     </div> : <p className="mt-2 rounded-lg border border-dashed border-line p-2 text-[11px] text-ink-muted">مفيش جدول كامل موثّق للدوري ده لحد دلوقتي. البطاقة بتفضل ظاهرة، والجدول بيتعرض أول ما يبقى عندنا مصدر كامل.</p>}
+    <p className="mt-2 text-[11px] text-ink-muted">آخر تحديث: {card.updatedAt ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(card.updatedAt)) : "—"}</p>
     {card.articleSlug ? <Link href={`/articles/${encodeURIComponent(card.articleSlug)}`} className="mt-2 inline-block text-[11px] font-bold text-lime hover:underline">تفاصيل الترتيب ←</Link> : null}
   </div>;
 }
