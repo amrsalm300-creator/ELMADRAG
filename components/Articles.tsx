@@ -12,6 +12,8 @@ import { ShareButtons } from "./ShareButtons";
 import { classifyPost, gridForCount, isSectionCategory, kindHref, kindLabel, OTHER_SPORTS_HREF, OTHER_SPORTS_TITLE } from "@/lib/taxonomy";
 
 const dateFmt = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+/** جوجل بتطلب تاريخ وساعة ظاهرين على المقال، فبنكتبهم مع بعض بتوقيت القاهرة. */
+const dateTimeFmt = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export function formatDate(iso: string) {
   return dateFmt.format(new Date(iso));
@@ -246,7 +248,7 @@ export function ArticleView({ post }: { post: Post }) {
       <h1 className="mt-3 font-display text-4xl leading-snug md:text-5xl"><BidiSafeTitle title={post.title} /></h1>
       <p className="mt-3 text-sm text-ink-muted">
         بقلم <Link href={authorPath(author)} className="font-bold text-lime hover:underline">{author.name}</Link> · 
-        <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+        <time dateTime={post.publishedAt}>{dateTimeFmt.format(new Date(post.publishedAt))} بتوقيت القاهرة</time>
       </p>
       <Cover post={post} priority sizes="(min-width: 768px) 768px, 100vw" className="mt-6 aspect-video w-full rounded-xl" />
       {post.excerpt && <p className="mt-6 text-xl font-semibold leading-relaxed">{post.excerpt}</p>}
