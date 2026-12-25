@@ -70,7 +70,7 @@ export function articleJsonLd(input: { title: string; description?: string; path
   };
 }
 
-export function matchJsonLd(input: { path: string; competition: string; homeTeam: string; awayTeam: string; kickoffAt: string; status: string; homeScore?: number; awayScore?: number; image?: string; description?: string }): Json {
+export function matchJsonLd(input: { path: string; competition: string; homeTeam: string; awayTeam: string; kickoffAt: string; status: string; homeScore?: number; awayScore?: number; image?: string; description?: string; venue?: string; venueCity?: string }): Json {
   const eventStatus = input.status === "postponed" ? "https://schema.org/EventPostponed" : "https://schema.org/EventScheduled";
   return {
     "@context": "https://schema.org",
@@ -85,6 +85,10 @@ export function matchJsonLd(input: { path: string; competition: string; homeTeam
     superEvent: { "@type": "SportsEvent", name: input.competition },
     // المنظّم هو المسابقة نفسها، والملعب مش في بياناتنا فمش بنكتبه.
     organizer: { "@type": "SportsOrganization", name: input.competition },
+    // المكان بنكتبه بس لما الملعب يبقى موجود في بيانات الماتش؛ مش بنخترع ملعب.
+    ...(input.venue
+      ? { location: { "@type": "Place", name: input.venue, ...(input.venueCity ? { address: { "@type": "PostalAddress", addressLocality: input.venueCity } } : {}) } }
+      : {}),
     homeTeam: { "@type": "SportsTeam", name: input.homeTeam },
     awayTeam: { "@type": "SportsTeam", name: input.awayTeam },
     competitor: [{ "@type": "SportsTeam", name: input.homeTeam }, { "@type": "SportsTeam", name: input.awayTeam }],
