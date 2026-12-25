@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { DayStripScroller } from "@/components/DayStripScroller";
 import { SiteFooter } from "@/components/SiteFooter";
 import { arabicTeamName, dateInCairo, matchTimeFormatter } from "@/lib/match-day";
@@ -153,6 +155,10 @@ export default function MatchesPage({ searchParams }: { searchParams: Promise<{ 
     <>
       <SiteHeader active="/matches" />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pb-10">
+        <JsonLd data={[
+          { "@context": "https://schema.org", "@type": "CollectionPage", name: "المباريات", url: absoluteUrl("/matches") },
+          breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "المباريات", path: "/matches" }]),
+        ]} />
         <header className="pt-1">
           <h1 className="font-display text-3xl text-lime">المباريات</h1>
           <p className="mt-2 text-sm leading-7 text-ink-muted">اختار اليوم من الشريط، وشوف نتائج اليوم ده ومواعيد مبارياته، مقسّمة بالدوري.</p>
