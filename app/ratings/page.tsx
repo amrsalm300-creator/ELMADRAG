@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { arabicTeamName } from "@/lib/match-day";
 import { getAllPlayerMatches, getRatedMatches, getRecentFormMatches } from "@/sanity/lib/fetch";
 import { RATINGS_LEAGUES, rowsForLeague, teamsInLeague } from "@/lib/ratings/leagues";
@@ -103,6 +105,10 @@ async function RecentFormIndex() {
 
 export default function RatingsPage() {
   return <ContentPage title="التقييمات" active="/statistics">
+    <JsonLd data={[
+      { "@context": "https://schema.org", "@type": "CollectionPage", name: "التقييمات", url: absoluteUrl("/ratings") },
+      breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "التقييمات", path: "/ratings" }]),
+    ]} />
     <div className="space-y-5">
       <RatingsNav active="/ratings" />
       <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل الدوريات...</p>}><LeagueCards /></Suspense>
