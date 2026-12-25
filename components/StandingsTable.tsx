@@ -42,10 +42,10 @@ export function StandingsTable({ rows, caption }: { rows: StandingsRow[]; captio
           {rows.map((row) => (
             <tr key={`${row.position}-${row.team}`} className="border-b border-line/60 last:border-0">
               {columns.map((column) => column.key === "position"
-                ? <th key={column.key} scope="row" className=`px-2 py-2 ${column.wide ? "hidden sm:table-cell" : ""} ${column.key === "team" ? "font-semibold" : "tabular-nums"} ${column.align === "end" ? "text-end font-bold" : "text-start"}`>
+                ? <th key={column.key} scope="row" className={`px-2 py-2 ${column.wide ? "hidden sm:table-cell" : ""} ${column.key === "team" ? "font-semibold" : "tabular-nums"} ${column.align === "end" ? "text-end font-bold" : "text-start"}`}>
                     {renderValue(column.key, row)}
                   </th>
-                : <td key={column.key} className=`px-2 py-2 ${column.wide ? "hidden sm:table-cell" : ""} ${column.key === "team" ? "font-semibold" : "tabular-nums"} ${column.align === "end" ? "text-end font-bold" : "text-start"}`>
+                : <td key={column.key} className={`px-2 py-2 ${column.wide ? "hidden sm:table-cell" : ""} ${column.key === "team" ? "font-semibold" : "tabular-nums"} ${column.align === "end" ? "text-end font-bold" : "text-start"}`}>
                     {renderValue(column.key, row)}
                   </td>)}
             </tr>
