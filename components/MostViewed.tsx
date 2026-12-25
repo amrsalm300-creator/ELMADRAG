@@ -26,11 +26,13 @@ export function MostViewed({ items }: { items: MostViewedPost[] }) {
                   {post.mainImage?.asset ? (
                     <Image src={urlFor(post.mainImage).width(240).height(135).url()} alt={post.mainImage.alt ?? ""} fill sizes="80px" className="object-cover" />
                   ) : (
-                    <span className="pitch-placeholder block h-full w-full" />
+                    <span className="pitch-placeholder flex h-full w-full items-center justify-center">
+                      <span aria-hidden="true" className="font-display text-xl leading-none text-white/75">{post.title?.trim().charAt(0) || "م"}</span>
+                    </span>
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-xs font-bold leading-5 group-hover:text-lime">{post.title}</span>
+                  <span className="line-clamp-2 text-sm font-bold leading-6 group-hover:text-lime">{post.title}</span>
                   <span className="mt-0.5 block text-[10px] text-ink-muted">{kindLabel(classifyPost(post))} · {number.format(count)} مشاهدة</span>
                 </span>
               </Link>
