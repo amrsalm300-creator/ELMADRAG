@@ -51,6 +51,10 @@ export function pageMetadata({ title: rawTitle, description: rawDescription, pat
     alternates: { canonical: path },
     openGraph: { type, url, title, description, siteName: "المدرج", locale: "ar_EG", images },
     twitter: { card: "summary_large_image", title, description, images: images.map((item) => item.url) },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
+    // max-image-preview:large هو اللي بيخلي Discover وبحث جوجل ياخدوا صور كبيرة؛
+    // من غيره الصور بتطلع مصغّرة. بيتكتب على كل صفحة مفهرسة.
+    robots: noindex
+      ? { index: false, follow: true }
+      : { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   };
 }

@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleGrid } from "@/components/Articles";
 import { JsonLd } from "@/components/JsonLd";
 import { AUTHORS, authorBySlug, authorForPost, authorPath, type Author } from "@/lib/authors";
-import { getLatestPosts } from "@/sanity/lib/fetch";
+import { getPostsForBylines } from "@/sanity/lib/fetch";
 
 export function generateStaticParams() {
   return AUTHORS.map((author) => ({ slug: author.slug }));
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const author = authorBySlug(slug);
   if (!author) return pageMetadata({ title: "الكاتب | المدرج", path: `/authors/${encodeURIComponent(slug)}`, noindex: true });
-  const posts = (await getLatestPosts(200)).filter((post) => authorForPost(post).slug === author.slug);
+  const posts = (await getPostsForBylines()).filter((post) => authorForPost(post).slug === author.slug);
   return pageMetadata({
     title: `${author.name} | المدرج`,
     description: `مقالات ${author.name} على المدرج. ${author.role}.`,
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 async function AuthorPosts({ author }: { author: Author }) {
   // نفس التوقيع اللي على المقال: الاسم المسجل في Sanity لو من الكتّاب، وإلا المسؤول عن المدرج.
-  const posts = (await getLatestPosts(200)).filter((post) => authorForPost(post).slug === author.slug);
+  const posts = (await getPostsForBylines()).filter((post) => authorForPost(post).slug === author.slug);
   return <ArticleGrid posts={posts} empty="مفيش مقالات منشورة باسم الكاتب ده لحد دلوقتي." />;
 }
 

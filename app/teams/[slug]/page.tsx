@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { arabicSlug, arabicTeamName, decodeRouteSlug } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
 import { computeRecentForm } from "@/lib/team-form";
@@ -56,6 +58,10 @@ async function TeamDetails({ params }: { params: Promise<{ slug: string }> }) {
   if (!team) notFound();
 
   return <div className="space-y-6">
+    <JsonLd data={[
+      { "@context": "https://schema.org", "@type": "SportsTeam", name: team, url: absoluteUrl(`/teams/${encodeURIComponent(slug)}`) },
+      breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "التقييمات", path: "/ratings" }, { name: team, path: `/teams/${encodeURIComponent(slug)}` }]),
+    ]} />
     <h1 className="font-display text-3xl text-lime">{team}</h1>
     {rating ? <section className="space-y-4 rounded-xl border border-line bg-surface-raised p-4">
       <h3 className="font-display text-xl text-ink">فورمة آخر ثلاثة أيام · {dateRange}</h3>

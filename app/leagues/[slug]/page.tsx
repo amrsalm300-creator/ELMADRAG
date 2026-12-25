@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { ArticleGrid } from "@/components/Articles";
 import { getLatestPosts, getPublishedPreviews, getRecentFormMatches } from "@/sanity/lib/fetch";
 import { arabicTeamName, matchTimeFormatter } from "@/lib/match-day";
@@ -35,6 +37,10 @@ async function LeagueContents({ params }: { params: Promise<{ slug: string }> })
   const leaguePreviews = previews.filter((match) => league.competitions.includes(match.competition)).slice(0, 6);
 
   return <div className="space-y-5">
+    <JsonLd data={[
+      { "@context": "https://schema.org", "@type": "SportsOrganization", name: league.label, url: absoluteUrl(`/leagues/${league.slug}`) },
+      breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "الدوريات", path: "/leagues" }, { name: league.label, path: `/leagues/${league.slug}` }]),
+    ]} />
     <h1 className="font-display text-3xl text-lime">{league.label}</h1>
     <nav aria-label="الدوريات" className="flex flex-wrap gap-2 text-sm">
       {leagueDefs.map((item) => <Link key={item.slug} href={`/leagues/${item.slug}`} className={`rounded-lg border border-line px-3 py-1 font-bold ${item.slug === league.slug ? "bg-lime text-on-lime" : "text-ink-muted hover:text-lime"}`}>{item.label}</Link>)}

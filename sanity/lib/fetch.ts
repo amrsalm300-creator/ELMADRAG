@@ -161,6 +161,13 @@ export const getSportCompetition = async (slug: string) => {
 };
 export const getCategories = () => sanityFetch<Category[]>(CATEGORIES_QUERY, {}, []);
 
+/**
+ * قائمة المقالات اللي محتاجة كل المنشور (صفحات الكتّاب): كاش دقايق مش ثواني.
+ * السبب: الصفحة دي بتقرا القائمة في generateMetadata كمان، و«use cache» بعمر ثواني
+ * بيعمل cache miss بين تمرينة البناء والتمريرة النهائية، والبناء بيفشل عليه.
+ */
+export const getPostsForBylines = () => sanityFetch<PostCard[]>(LATEST_POSTS_QUERY, { limit: 200 }, []);
+
 export const getLatestPosts = (limit = 12) =>
   sanityFetchLatest<PostCard[]>(LATEST_POSTS_QUERY, { limit }, []);
 

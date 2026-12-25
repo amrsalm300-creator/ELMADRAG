@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { RatingsNav } from "@/components/RatingsNav";
 import { arabicTeamName } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
@@ -79,6 +81,10 @@ async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?:
 
 export default function PlayersRatingsPage({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
   return <ContentPage title="تقييمات اللاعبين" active="/ratings">
+    <JsonLd data={[
+      { "@context": "https://schema.org", "@type": "CollectionPage", name: "تقييمات اللاعبين", url: absoluteUrl("/ratings/players") },
+      breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "التقييمات", path: "/ratings" }, { name: "تقييمات اللاعبين", path: "/ratings/players" }]),
+    ]} />
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تقييمات اللاعبين...</p>}><PlayersIndex searchParams={searchParams} /></Suspense>
   </ContentPage>;
 }
