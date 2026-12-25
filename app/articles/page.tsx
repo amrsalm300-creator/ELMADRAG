@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SiteHeader } from "@/components/SiteHeader";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballNav } from "@/components/FootballNav";
 import { KindArticles } from "@/components/KindArticles";
@@ -50,6 +52,10 @@ export default function ArticlesPage({ searchParams }: { searchParams: Promise<P
     <>
       <SiteHeader active="/articles" />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 pb-10">
+        <JsonLd data={[
+          { "@context": "https://schema.org", "@type": "CollectionPage", name: "أخبار الكرة", url: absoluteUrl("/articles") },
+          breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "أخبار الكرة", path: "/articles" }]),
+        ]} />
         <Suspense
           fallback={
             <div aria-label="جاري تحميل المقالات" className="min-h-64 rounded-xl border border-line bg-surface-raised p-8 text-center text-ink-muted">
