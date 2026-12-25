@@ -643,7 +643,7 @@ export async function GET(request: Request) {
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
-    revalidateTag("sanity", "max");
+    if (written.length > 0) revalidateTag("sanity", "max");
     return NextResponse.json({ standingsAll: true, season, written, failed });
   }
 
@@ -857,8 +857,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ synced: false, reason: "no-fixtures-from-source", range: { start, end }, days }, { status: 502 });
   }
 
-  const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string; scorers?: Scorer[] }[]>(
-    `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate, scorers }`,
+  const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string; status?: string; homeScore?: number; awayScore?: number; kickoffAt?: string; scorers?: Scorer[] }[]>(
+    `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate, status, homeScore, awayScore, kickoffAt, scorers }`,
     { start, end },
   );
   const editorial = await client.fetch<({ _id: string } & Record<string, unknown>)[]>(
@@ -905,6 +905,17 @@ export async function GET(request: Request) {
     }
   }
 
+  // بنقارن اللي جاي باللي عندنا: لو مفيش تغيير حقيقي (نتيجة/حالة/موعد)، مش بنفضّي كاش الموقع كله.
+  const existingById = new Map(existing.map((row) => [String(row._id), row]));
+  let changed = removed > 0;
+  for (const document of documents) {
+    const prev = existingById.get(document._id);
+    if (!prev || prev.status !== document.status || prev.homeScore !== document.homeScore || prev.awayScore !== document.awayScore || prev.kickoffAt !== document.kickoffAt) {
+      changed = true;
+      break;
+    }
+  }
+
   await client.mutate(mutations as never);
 
   // دفعة المقالات المكتوبة في الريبو: نفس المعرّف لكل slug، فتحديث مش تكرار.
@@ -941,10 +952,11 @@ export async function GET(request: Request) {
     // الكوفر مش أساسي: فشله مايوقفش نشر المقالات.
   }
 
-  revalidateTag("sanity", "max");
+  if (changed || published.length > 0 || coversAttached.length > 0) revalidateTag("sanity", "max");
 
   return NextResponse.json({
     synced: true,
+    changed,
     ...(tsdbErrors.length > 0 ? { tsdbErrors } : {}),
     postsPublished: published.length,
     manualScorerKeys: manualScorerIndex.size,
