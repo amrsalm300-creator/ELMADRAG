@@ -290,7 +290,7 @@ type EspnEvent = {
   date?: string;
   name?: string;
   status?: { displayClock?: string; type?: { state?: string; completed?: boolean; name?: string; description?: string; detail?: string } };
-  competitions?: { competitors?: EspnCompetitor[]; details?: EspnDetail[] }[];
+  competitions?: { competitors?: EspnCompetitor[]; details?: EspnDetail[]; venue?: { fullName?: string; address?: { city?: string } } }[];
 };
 
 /** هدف واحد زي ما المصدر بيديه: الدقيقة واللاعب والجهة. */
@@ -313,6 +313,9 @@ type MatchDoc = {
   scorersPending?: boolean;
   providerUpdatedAt: string;
   sourceUrl: string;
+  /** الملعب زي ما المصدر بيديه. لو المصدر مش بيبعته، الحقل مايتكتبش خالص. */
+  venue?: string;
+  venueCity?: string;
 };
 
 const EDITORIAL_KEYS = [
@@ -405,6 +408,9 @@ function buildDocument(event: EspnEvent, competition: string, sourceUrl: string,
   const homeScore = scored ? scoreNumber(home.score) : undefined;
   const awayScore = scored ? scoreNumber(away.score) : undefined;
   const liveMinute = status === "inProgress" ? liveMinuteFor(event) : undefined;
+  const venue = event.competitions?.[0]?.venue;
+  const venueName = venue?.fullName?.trim() || undefined;
+  const venueCity = venue?.address?.city?.trim() || undefined;
   const hasBoth = homeScore !== undefined && awayScore !== undefined
     && (status === "finished" || (status === "inProgress" && Boolean(liveMinute)));
 
@@ -423,6 +429,9 @@ function buildDocument(event: EspnEvent, competition: string, sourceUrl: string,
     ...(scored ? { scorers: scorersFor(event, home.id, away.id) } : {}),
     providerUpdatedAt: updatedAt,
     sourceUrl,
+    // الملعب من نفس الرد بتاع المصدر، مش من مصدر تاني ومش مخترع.
+    ...(venueName ? { venue: venueName } : {}),
+    ...(venueCity ? { venueCity } : {}),
   };
 }
 
