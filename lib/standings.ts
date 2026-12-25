@@ -6,8 +6,6 @@ export type StandingsCompetition = { key: string; name: string; sourceHint?: str
 export const STANDINGS_COMPETITIONS: StandingsCompetition[] = [
   { key: "egypt", name: "الدوري المصري", sourceHint: "Flashscore" , logo: "/brand/leagues/egypt.png" },
   { key: "saudi", name: "الدوري السعودي", sourceHint: "Flashscore" , logo: "/brand/leagues/saudi.png" },
-  { key: "qatar", name: "الدوري القطري" , logo: "/brand/leagues/qatar.png" },
-  { key: "uae", name: "الدوري الإماراتي" , logo: "/brand/leagues/uae.png" },
   { key: "turkey", name: "الدوري التركي" , logo: "/brand/leagues/turkey.png" },
   { key: "usa", name: "الدوري الأمريكي" , logo: "/brand/leagues/usa.png" },
   { key: "brazil", name: "الدوري البرازيلي" , logo: "/brand/leagues/brazil.png" },
@@ -19,4 +17,4 @@ export const STANDINGS_COMPETITIONS: StandingsCompetition[] = [
   { key: "france", name: "الدوري الفرنساوي" , logo: "/brand/leagues/france.png" },
 ];
 
-export const PRIMARY_STANDINGS_KEYS = ["egypt", "saudi", "qatar"];
+export const PRIMARY_STANDINGS_KEYS = ["egypt", "saudi"];
