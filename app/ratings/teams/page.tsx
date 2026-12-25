@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { ContentPage } from "@/components/ContentPage";
+import { JsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { RatingsNav } from "@/components/RatingsNav";
 import { arabicSlug, arabicTeamName } from "@/lib/match-day";
 import { computeRecentForm } from "@/lib/team-form";
@@ -55,6 +57,10 @@ async function AllTeams() {
 
 export default function TeamRatingsIndexPage() {
   return <ContentPage title="كل الفرق" active="/statistics">
+    <JsonLd data={[
+      { "@context": "https://schema.org", "@type": "CollectionPage", name: "كل الفرق", url: absoluteUrl("/ratings/teams") },
+      breadcrumbJsonLd([{ name: "الرئيسية", path: "/" }, { name: "التقييمات", path: "/ratings" }, { name: "كل الفرق", path: "/ratings/teams" }]),
+    ]} />
     <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل الفرق...</p>}><AllTeams /></Suspense>
   </ContentPage>;
 }
