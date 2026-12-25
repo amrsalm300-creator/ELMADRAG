@@ -551,6 +551,93 @@ export async function GET(request: Request) {
    * جدول الدوري المصري: نتايج الموقع المحفوظة الأول (هي الأحدث والأكمل)،
    * وبعدها جولات TheSportsDB اللي مش عندنا، من غير تكرار لنفس المباراة.
    */
+  /*
+   * ?standings=all: جدول كل الدوريات من ESPN (نفس المصدر اللي بيسقي البطاقات)،
+   * بيتكتب في سانيتي بنفس شكل مستند الترتيب، فالصفحات بتتحدث لوحدها.
+   * الدوري المصري ليه فرعه الخاص تحت لأنه محسوب من نتايجنا المخزنة + TheSportsDB.
+   */
+  if (url.searchParams.get("standings") === "all") {
+    const season = url.searchParams.get("season") ?? "2026";
+    const leagues: { key: string; espn: string; name: string }[] = [
+      { key: "england", espn: "eng.1", name: "الدوري الإنجليزي" },
+      { key: "spain", espn: "esp.1", name: "الدوري الإسباني" },
+      { key: "italy", espn: "ita.1", name: "الدوري الإيطالي" },
+      { key: "germany", espn: "ger.1", name: "الدوري الألماني" },
+      { key: "france", espn: "fra.1", name: "الدوري الفرنساوي" },
+      { key: "saudi", espn: "ksa.1", name: "الدوري السعودي" },
+      { key: "turkey", espn: "tur.1", name: "الدوري التركي" },
+      { key: "brazil", espn: "bra.1", name: "الدوري البرازيلي" },
+      { key: "argentina", espn: "arg.1", name: "الدوري الأرجنتيني" },
+      { key: "usa", espn: "usa.1", name: "الدوري الأمريكي" },
+    ];
+    type EspnStat = { name?: string; abbreviation?: string; value?: number };
+    type EspnEntry = { team?: { displayName?: string }; stats?: EspnStat[] };
+    const stat = (entry: EspnEntry, name: string) => {
+      const found = (entry.stats ?? []).find((item) => item.name === name || item.abbreviation === name);
+      const value = Number(found?.value);
+      return Number.isFinite(value) ? value : 0;
+    };
+    const written: string[] = [];
+    const failed: string[] = [];
+    for (const league of leagues) {
+      try {
+        const response = await fetch(
+          `https://site.api.espn.com/apis/v2/sports/soccer/${league.espn}/standings?season=${season}`,
+          { cache: "no-store" },
+        );
+        if (!response.ok) throw new Error(`ESPN ${response.status}`);
+        const payload = (await response.json()) as { children?: { standings?: { entries?: EspnEntry[] } }[] };
+        const entries = (payload.children ?? []).flatMap((child) => child.standings?.entries ?? []);
+        const rows = entries
+          .map((entry) => ({
+            position: stat(entry, "rank"),
+            team: entry.team?.displayName ?? "",
+            played: stat(entry, "gamesPlayed"),
+            won: stat(entry, "wins"),
+            drawn: stat(entry, "ties"),
+            lost: stat(entry, "losses"),
+            goalsFor: stat(entry, "pointsFor"),
+            goalsAgainst: stat(entry, "pointsAgainst"),
+            points: stat(entry, "points"),
+          }))
+          .filter((row) => row.team)
+          .sort((a, b) => (a.position || 99) - (b.position || 99));
+        if (rows.length < 2) throw new Error("no rows");
+        const now = new Date().toISOString();
+        await client.createOrReplace({
+          _id: `standings-${league.key}`,
+          _type: "post",
+          title: `ترتيب ${league.name} موسم ${season}/${Number(season) + 1}`,
+          slug: { _type: "slug", current: `standings-${league.key}-${season}` },
+          publishedAt: now,
+          standingsCompetition: league.key,
+          standingsSource: "ESPN",
+          standingsSourceUrl: `https://www.espn.com/soccer/standings/_/league/${league.espn}`,
+          standingsUpdatedAt: now,
+          body: [{ _type: "block", style: "normal", markDefs: [], children: [{ _type: "span", marks: [], text: `جدول ترتيب ${league.name} الكامل لموسم ${season}/${Number(season) + 1}، ${rows.length} فريقًا، كما ينشره ESPN.` }] }],
+          leagueTable: rows.map((row, index) => ({
+            _key: `${league.key}-${index + 1}`,
+            position: index + 1,
+            team: resolveTeamName(row.team, league.name),
+            played: row.played,
+            won: row.won,
+            drawn: row.drawn,
+            lost: row.lost,
+            goalsFor: row.goalsFor,
+            goalsAgainst: row.goalsAgainst,
+            points: row.points,
+          })),
+        });
+        written.push(league.key);
+      } catch (error) {
+        failed.push(`${league.key}: ${error instanceof Error ? error.message : "unknown"}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    revalidateTag("sanity", "max");
+    return NextResponse.json({ standingsAll: true, season, written, failed });
+  }
+
   if (url.searchParams.get("standings") === "egypt") {
     const competition = "الدوري المصري الممتاز";
     const rounds = Number(url.searchParams.get("rounds") ?? "12") || 12;
