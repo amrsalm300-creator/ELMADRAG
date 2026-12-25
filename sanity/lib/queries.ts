@@ -60,7 +60,7 @@ export const MATCH_BY_PROVIDER_ID_QUERY = defineQuery(`
   *[_type == "matchDay" && providerEventId == $providerEventId][0] {
     _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
     kickoffAt, status, homeScore, awayScore, liveMinute,
-    providerUpdatedAt, sourceUrl,
+    providerUpdatedAt, sourceUrl, venue, venueCity,
     previewPublished, previewTitle, previewBody,
     previewImage{"asset": {"_ref": asset._ref, "metadata": asset->metadata}, alt, hotspot, crop},
     previewImageAlt,
