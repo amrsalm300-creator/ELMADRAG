@@ -5,11 +5,12 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleGrid, ArticleView } from "@/components/Articles";
+import { StandingsTable } from "@/components/StandingsTable";
 import { SectionTitle } from "@/components/ui";
 import { ViewTracker } from "@/components/ViewTracker";
 import { JsonLd, articleJsonLd, breadcrumbJsonLd } from "@/components/JsonLd";
 import { postSideItem, SidePostList, WithSidebars } from "@/components/SidePostList";
-import { getLatestPosts, getPost, getPostSlugs } from "@/sanity/lib/fetch";
+import { getLatestEgyptStandings, getLatestPosts, getPost, getPostSlugs } from "@/sanity/lib/fetch";
 import { classifyPost, filterByKind, FOOTBALL_TYPES, type FootballType } from "@/lib/taxonomy";
 import type { PostCard } from "@/sanity/lib/types";
 import { urlFor } from "@/sanity/lib/image";
@@ -83,6 +84,8 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
 
   const path = `/articles/${encodeURIComponent(post.slug)}`;
   const author = authorForPost(post);
+  // صفحة الترتيب: الجدول بيتقرا من سانيتي، ولو مش موجود بنكتب سطر بدل صندوق فاضي.
+  const standings = post.slug === "standings-egypt-2026" ? await getLatestEgyptStandings() : null;
   return (
     <>
       <JsonLd data={[
@@ -105,6 +108,16 @@ async function ArticleContent({ params }: { params: PageProps<"/articles/[slug]"
         left={<Suspense fallback={null}><SideCategories current={post} /></Suspense>}
       >
         <ArticleView post={post} />
+        {post.slug === "standings-egypt-2026" && (
+          <section className="mt-8 space-y-3">
+            <SectionTitle>الجدول</SectionTitle>
+            {standings && standings.rows.length > 0 ? (
+              <StandingsTable rows={standings.rows} caption={post.title} />
+            ) : (
+              <p className="rounded-xl border border-line bg-surface-raised p-5 text-ink-muted">الجدول بيتحدث.</p>
+            )}
+          </section>
+        )}
       </WithSidebars>
       {post.related.length > 0 && (
         <section className="space-y-4">
