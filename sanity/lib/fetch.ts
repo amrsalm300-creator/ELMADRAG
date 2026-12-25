@@ -49,7 +49,7 @@ import type {
  */
 async function sanityFetch<T>(query: string, params: Record<string, unknown>, fallback: T): Promise<T> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   cacheTag("sanity");
   if (!isSanityConfigured) return fallback;
   return (await client.fetch<T>(query, params)) ?? fallback;
@@ -62,7 +62,7 @@ async function sanityFetch<T>(query: string, params: Record<string, unknown>, fa
  */
 async function sanityFetchLatest<T>(query: string, params: Record<string, unknown>, fallback: T): Promise<T> {
   "use cache";
-  cacheLife("seconds");
+  cacheLife("minutes");
   cacheTag("sanity");
   if (!isSanityConfigured) return fallback;
   return (await client.fetch<T>(query, params)) ?? fallback;
