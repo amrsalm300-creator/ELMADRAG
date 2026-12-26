@@ -1,6 +1,12 @@
 {
   "crons": [
-    { "path": "/api/match-day/sync", "schedule": "20 3 * * *" },
-    { "path": "/api/match-day/sync?standings=all", "schedule": "30 21 * * *" }
+    {
+      "path": "/api/match-day/sync",
+      "schedule": "20 3 * * *"
+    },
+    {
+      "path": "/api/standings/publish?competition=egypt&publish=1",
+      "schedule": "30 21 * * *"
+    }
   ]
 }
