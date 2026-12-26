@@ -81,6 +81,13 @@ async function MatchContents({ slug }: { slug: string }) {
   </div>;
 }
 
+/**
+ * الصفحة دي بتتغذّى من سانيتی وقت الطلب، ومفيش فيها Suspense.
+ * instant=false بتسمح للـsegment إنه يحجب لحد ما البيانات توصل بدل ما الـbuild
+ * يفشل أو الصفحة تترسم فاضية.
+ */
+export const instant = false;
+
 export default async function MatchPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return <ContentPage title="تفاصيل المباراة" active="/matches" eyebrow>
