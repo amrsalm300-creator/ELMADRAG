@@ -7,6 +7,7 @@ import batch from "@/content/posts.json";
 import manualScorers from "@/content/egyptian-scorers.json";
 import { resolveTeamName } from "@/lib/team-names";
 import { SITE_URL } from "@/lib/site";
+import { publishStandings, STANDINGS_MIN_MATCHES } from "@/lib/standings-publish";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -796,9 +797,26 @@ export async function GET(request: Request) {
 
   if (changed || published.length > 0 || coversAttached.length > 0) revalidateTag("sanity", "max");
 
+  // الجدول بيتحسب ويتنشر هنا بعد أي تغيير حقيقي في النتايج — import مباشر، مش نداء HTTP لنفس الدومين.
+  // فشل الجدول مابيوقفش المزامنة: النتايج اتحفظت خلاص، وكرون ٢١:٣٠ بيحاول تاني.
+  let standings: Record<string, unknown> | null = null;
+  if (changed) {
+    try {
+      const result = await publishStandings({ competition: "egypt", publish: true, minMatches: STANDINGS_MIN_MATCHES });
+      standings = result.body;
+    } catch (error) {
+      standings = {
+        published: false,
+        reason: "standings-failed",
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
   return NextResponse.json({
     synced: true,
     changed,
+    ...(standings ? { standings } : {}),
     ...(tsdbErrors.length > 0 ? { tsdbErrors } : {}),
     postsPublished: published.length,
     manualScorerKeys: manualScorerIndex.size,
