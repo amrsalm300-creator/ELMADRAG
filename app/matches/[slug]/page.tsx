@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
@@ -82,38 +81,9 @@ async function MatchContents({ slug }: { slug: string }) {
   </div>;
 }
 
-/**
- * سكيلتون بنفس ارتفاع المحتوى الحقيقي.
- * صفحة المباراة بتتبني جوه Suspense (streaming)، فلو الفولباك أقصر من المحتوى
- * الصفحة بتتحرك لتحت أول ما المحتوى يوصل (CLS). كارت الفيديو بالذات بيضيف
- * ~٤٨٥ بكسل على الديسكتوب، عشان كده بيرسم هنا بنفس كلاسات الكارت الحقيقي.
- */
-function MatchFallback({ hasVideo }: { hasVideo: boolean }) {
-  return <div className="space-y-4" aria-busy="true" aria-label="بنحمّل تفاصيل المباراة">
-    <section className="rounded-2xl border border-line bg-surface-raised p-5 sm:p-8">
-      <div className="mx-auto h-4 w-32 animate-pulse rounded bg-surface" />
-      <div className="mx-auto mt-2 h-4 w-48 animate-pulse rounded bg-surface" />
-      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-8">
-        <div className="mx-auto h-6 w-24 animate-pulse rounded bg-surface" />
-        <div className="mx-auto h-8 w-16 animate-pulse rounded bg-surface" />
-        <div className="mx-auto h-6 w-24 animate-pulse rounded bg-surface" />
-      </div>
-    </section>
-    {hasVideo && (
-      <section className="overflow-hidden rounded-xl border border-line bg-surface-raised" aria-hidden="true">
-        <div className="relative aspect-[9/16] max-h-[70vh] w-full animate-pulse overflow-hidden bg-surface md:aspect-video md:max-h-none" />
-      </section>
-    )}
-    <div className="rounded-xl border border-line bg-surface-raised p-4">
-      <div className="h-3 w-24 animate-pulse rounded bg-surface" />
-      <div className="mt-2 h-4 w-full animate-pulse rounded bg-surface" />
-    </div>
-  </div>;
-}
-
 export default async function MatchPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return <ContentPage title="تفاصيل المباراة" active="/matches" eyebrow>
-    <Suspense fallback={<MatchFallback hasVideo={Boolean(MATCH_VIDEOS[slug])} />}><MatchContents slug={slug} /></Suspense>
+    <MatchContents slug={slug} />
   </ContentPage>;
 }
