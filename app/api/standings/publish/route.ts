@@ -18,7 +18,6 @@ import { buildTable } from "@/lib/standings-table";
  */
 
 export const maxDuration = 60;
-export const dynamic = "force-dynamic";
 
 type CompetitionConfig = {
   /** الاسم اللي مستندات matchDay بتتخزن بيه. */
