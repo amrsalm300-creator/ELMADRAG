@@ -8,6 +8,7 @@ import manualScorers from "@/content/egyptian-scorers.json";
 import { resolveTeamName } from "@/lib/team-names";
 import { SITE_URL } from "@/lib/site";
 import { publishStandings, STANDINGS_MIN_MATCHES } from "@/lib/standings-publish";
+import dateOverrides from "@/content/match-date-overrides.json";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -699,6 +700,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ synced: false, reason: "no-fixtures-from-source", range: { start, end }, days }, { status: 502 });
   }
 
+  // تصحيحات المواعيد اليدوية (content/match-date-overrides.json): المزوّد بيسجّل بعض اللقاءات في يوم غلط،
+  // فالتصحيح بيتطبق هنا قبل المقارنة والكتابة، والمزامنة ما بتمسحهوش. لو المزوّد صحّح نفسه، امسح السطر.
+  const dateOverrideMap = dateOverrides as unknown as Record<string, { matchDate?: string; kickoffAt?: string }>;
+  let dateOverridesApplied = 0;
+  for (const document of documents) {
+    const override = dateOverrideMap[document._id];
+    if (!override?.matchDate || !override?.kickoffAt) continue;
+    if (document.matchDate === override.matchDate && document.kickoffAt === override.kickoffAt) continue;
+    document.matchDate = override.matchDate;
+    document.kickoffAt = override.kickoffAt;
+    dateOverridesApplied += 1;
+  }
+
   const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string; status?: string; homeScore?: number; awayScore?: number; kickoffAt?: string; scorers?: Scorer[] }[]>(
     `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate, status, homeScore, awayScore, kickoffAt, scorers }`,
     { start, end },
@@ -825,6 +839,7 @@ export async function GET(request: Request) {
     range: { start, end },
     stored: documents.length,
     removed,
+    dateOverridesApplied,
     days,
   });
 }
