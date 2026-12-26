@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
+import { MatchVideoEmbed } from "@/components/MatchVideoEmbed";
 import { JsonLd, matchJsonLd } from "@/components/JsonLd";
 import { arabicSlug } from "@/lib/match-day";
 import { getMatchByProviderId, getMatchRatingCount } from "@/sanity/lib/fetch";
@@ -29,6 +30,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return pageMetadata({ title, description, path, noindex: !matchHasRealContent(match) });
 }
 
+/*
+ * تجربة: فيديو أهداف مضمّن في صفحة النتيجة. مربوطة بالـproviderEventId
+ * لحد ما يبقى ليها حقل في سانيتی. المتاح دلوقتي: الأهلي × سيراميكا (٢-٢، ٢٤ ديسمبر ٢٠٢٦).
+ */
+const MATCH_VIDEOS: Record<string, string> = {
+  "tsdb-2561189": "https://www.facebook.com/plugins/video.php?height=314&href=https%3A%2F%2Fwww.facebook.com%2Freel%2F2218035548791452%2F&show_text=false&width=560&t=0",
+};
+
 async function MatchContents({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const match = await getMatchByProviderId(slug);
@@ -53,6 +62,7 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
         <a href={`/teams/${encodeURIComponent(arabicSlug(match.awayTeam))}`} className="font-display text-lg text-ink hover:text-lime sm:text-2xl">{match.awayTeam}</a>
       </div>
     </section>
+    {MATCH_VIDEOS[match.providerEventId] && <MatchVideoEmbed src={MATCH_VIDEOS[match.providerEventId]} title={`أهداف ${match.homeTeam} و${match.awayTeam}`} />}
     {ratingCount > 0 ? <Link href={`/ratings/matches/${encodeURIComponent(match.providerEventId)}`} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised p-4 hover:border-lime">
       <span>
         <span className="block text-xs font-bold text-ink-muted">تقييمات المباراة</span>
