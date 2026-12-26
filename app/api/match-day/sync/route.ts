@@ -171,56 +171,6 @@ function tsdbDocuments(leagueId: string, leagueName: string, events: TsdbEvent[]
   return documents;
 }
 
-type TableRow = { team: string; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; points: number };
-
-/** جدول الدوري من النتايج نفسها: كل مباراة خلصت بتتحسب مرة واحدة لكل فريق. */
-function buildTable(events: TsdbEvent[]): TableRow[] {
-  const rows = new Map<string, TableRow>();
-  const rowFor = (team: string) => {
-    let row = rows.get(team);
-    if (!row) {
-      row = { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 };
-      rows.set(team, row);
-    }
-    return row;
-  };
-  for (const event of events) {
-    const status = String(event.strStatus ?? "").toUpperCase();
-    if (!/^(FT|AET|PEN)/.test(status)) continue;
-    if (!event.strHomeTeam || !event.strAwayTeam) continue;
-    const home = event.intHomeScore === null || event.intHomeScore === undefined ? undefined : Number(event.intHomeScore);
-    const away = event.intAwayScore === null || event.intAwayScore === undefined ? undefined : Number(event.intAwayScore);
-    if (home === undefined || away === undefined || !Number.isFinite(home) || !Number.isFinite(away)) continue;
-    const homeRow = rowFor(event.strHomeTeam);
-    const awayRow = rowFor(event.strAwayTeam);
-    homeRow.played += 1;
-    awayRow.played += 1;
-    homeRow.goalsFor += home;
-    homeRow.goalsAgainst += away;
-    awayRow.goalsFor += away;
-    awayRow.goalsAgainst += home;
-    if (home > away) {
-      homeRow.won += 1;
-      homeRow.points += 3;
-      awayRow.lost += 1;
-    } else if (home < away) {
-      awayRow.won += 1;
-      awayRow.points += 3;
-      homeRow.lost += 1;
-    } else {
-      homeRow.drawn += 1;
-      awayRow.drawn += 1;
-      homeRow.points += 1;
-      awayRow.points += 1;
-    }
-  }
-  return [...rows.values()].sort((a, b) =>
-    b.points - a.points
-    || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst)
-    || b.goalsFor - a.goalsFor
-    || a.team.localeCompare(b.team));
-}
-
 /** المسابقات اللي الموقع بيعتمدها، ومعاها بطولات كبار تانية بتلعب في نفس الأيام. */
 const SUPPORTED =
   /Premier League|LALIGA|Bundesliga|Serie A|Ligue 1|Saudi Pro League|Super Lig|Egypt|Brazil|Argentina|CAF|UEFA|Champions League|Europa League|Copa|Coupe|Cup|Supercoppa|Intercontinental|Eredivisie|Primeira Liga|Pro League|Super League|Championship|Premiership|Primera Division|Liga MX|MLS/i;
@@ -557,14 +507,14 @@ export async function GET(request: Request) {
   const client = createClient({ projectId, dataset, apiVersion, token, useCdn: false, perspective: "published" });
 
   /*
-   * ?standings=egypt&rounds=12[&publish=1]
-   * جدول الدوري المصري: نتايج الموقع المحفوظة الأول (هي الأحدث والأكمل)،
-   * وبعدها جولات TheSportsDB اللي مش عندنا، من غير تكرار لنفس المباراة.
+   * جدول الترتيب المصري بقى ليه مسار لوحده: GET /api/standings/publish
+   * بيقرا نتايج المباريات من مستندات matchDay في سانيتی ويحسب الجدول ويكتبه،
+   * من غير أي نداء للمزوّد — عشان ما يعدّيش حد وقت الدالة.
    */
   /*
    * ?standings=all: جدول كل الدوريات من ESPN (نفس المصدر اللي بيسقي البطاقات)،
    * بيتكتب في سانيتي بنفس شكل مستند الترتيب، فالصفحات بتتحدث لوحدها.
-   * الدوري المصري ليه فرعه الخاص تحت لأنه محسوب من نتايجنا المخزنة + TheSportsDB.
+   * الدوري المصري مش هنا: بيتبنى من نتايج matchDay في /api/standings/publish.
    */
   if (url.searchParams.get("standings") === "all") {
     const season = url.searchParams.get("season") ?? "2026";
@@ -646,116 +596,6 @@ export async function GET(request: Request) {
     }
     if (written.length > 0) revalidateTag("sanity", "max");
     return NextResponse.json({ standingsAll: true, season, written, failed });
-  }
-
-  if (url.searchParams.get("standings") === "egypt") {
-    const competition = "الدوري المصري الممتاز";
-    const rounds = Number(url.searchParams.get("rounds") ?? "12") || 12;
-    const errors: string[] = [];
-    const key = (home: string, away: string) => `${home.trim().toLowerCase()}|${away.trim().toLowerCase()}`;
-    const seen = new Set<string>();
-    const events: TsdbEvent[] = [];
-
-    const stored = await client.fetch<{ homeTeam: string; awayTeam: string; homeScore: number; awayScore: number }[]>(
-      `*[_type == "matchDay" && competition == $competition && status == "finished" && defined(homeScore) && defined(awayScore)]{ homeTeam, awayTeam, homeScore, awayScore }`,
-      { competition },
-    );
-    for (const row of stored) {
-      const matchKey = key(row.homeTeam, row.awayTeam);
-      if (seen.has(matchKey)) continue;
-      seen.add(matchKey);
-      events.push({
-        strHomeTeam: row.homeTeam,
-        strAwayTeam: row.awayTeam,
-        intHomeScore: String(row.homeScore),
-        intAwayScore: String(row.awayScore),
-        strStatus: "FT",
-      });
-    }
-    const fromSite = events.length;
-
-    for (let round = 1; round <= rounds; round += 1) {
-      let fetched: TsdbEvent[] | null = null;
-      for (let attempt = 0; attempt < 2 && fetched === null; attempt += 1) {
-        try {
-          fetched = await fetchTsdb(`eventsround.php?id=4829&r=${round}&s=2026-2027`);
-        } catch (error) {
-          if (attempt === 1) errors.push(`round ${round}: ${error instanceof Error ? error.message : "unknown"}`);
-          else await new Promise((resolve) => setTimeout(resolve, 4000));
-        }
-      }
-      for (const event of fetched ?? []) {
-        if (!/^(FT|AET|PEN)/.test(String(event.strStatus ?? "").toUpperCase())) continue;
-        if (!event.strHomeTeam || !event.strAwayTeam) continue;
-        const matchKey = key(event.strHomeTeam, event.strAwayTeam);
-        if (seen.has(matchKey)) continue;
-        seen.add(matchKey);
-        events.push(event);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 2200));
-    }
-
-    const table = buildTable(events);
-
-    // ?standings=egypt&clear=1: مسح الجدول المنشور (للتراجع السريع لو الأرقام ناقصة).
-    if (url.searchParams.get("clear") === "1") {
-      await client.delete("standings-egypt");
-      revalidateTag("sanity", "max");
-      return NextResponse.json({ cleared: true });
-    }
-
-    // مش بننشر جدول ناقص: لازم عدد مباريات كافي، وإلا الفريق كله بيطلع بنقط غلط.
-    const minMatches = Number(url.searchParams.get("minMatches") ?? "90") || 90;
-    const complete = events.length >= minMatches;
-    const published = url.searchParams.get("publish") === "1" && table.length > 0 && complete;
-    if (published) {
-      const now = new Date().toISOString();
-      await client.createOrReplace({
-        _id: "standings-egypt",
-        _type: "post",
-        title: "ترتيب الدوري المصري الممتاز موسم 2026/2027",
-        slug: { _type: "slug", current: "standings-egypt-2026" },
-        publishedAt: now,
-        standingsCompetition: "egypt",
-        standingsSource: "نتايج المباريات من ESPN و TheSportsDB",
-        standingsSourceUrl: "https://www.thesportsdb.com/league/4829",
-        standingsUpdatedAt: now,
-        body: [{
-          _type: "block",
-          style: "normal",
-          markDefs: [],
-          children: [{
-            _type: "span",
-            marks: [],
-            text: `جدول ترتيب الدوري المصري الممتاز موسم 2026/2027، ${table.length} فريقًا، محسوب من نتايج المباريات المنتهية.`,
-          }],
-        }],
-        leagueTable: table.map((row, index) => ({
-          _key: `egypt-${index + 1}-${row.team.replace(/[^\p{L}\p{N}]+/gu, "-")}`,
-          position: index + 1,
-          team: resolveTeamName(row.team, competition),
-          played: row.played,
-          won: row.won,
-          drawn: row.drawn,
-          lost: row.lost,
-          goalsFor: row.goalsFor,
-          goalsAgainst: row.goalsAgainst,
-          points: row.points,
-        })),
-      });
-      revalidateTag("sanity", "max");
-    }
-
-    return NextResponse.json({
-      standings: table,
-      rounds,
-      fromSite,
-      matchesUsed: events.length,
-      published,
-      complete,
-      minMatches,
-      ...(errors.length > 0 ? { errors } : {}),
-    });
   }
 
   const byId = new Map<string, MatchDoc>();
