@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPage";
+import { MatchVideoEmbed } from "@/components/MatchVideoEmbed";
 import { JsonLd, matchJsonLd } from "@/components/JsonLd";
 import { arabicSlug } from "@/lib/match-day";
 import { getMatchByProviderId, getMatchRatingCount } from "@/sanity/lib/fetch";
@@ -29,8 +29,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return pageMetadata({ title, description, path, noindex: !matchHasRealContent(match) });
 }
 
-async function MatchContents({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+/*
+ * تجربة: فيديو أهداف مضمّن في صفحة النتيجة. مربوطة بالـproviderEventId
+ * لحد ما يبقى ليها حقل في سانيتی. المتاح دلوقتي: الأهلي × سيراميكا (٢-٢، ٢٤ ديسمبر ٢٠٢٦).
+ */
+const MATCH_VIDEOS: Record<string, { href: string; poster: string; posterPortrait?: string; label: string }> = {
+  "tsdb-2561189": {
+    href: "https://www.facebook.com/reel/2218035548791452/",
+    poster: "/videos/ceramica-ahly-reel.jpg",
+    posterPortrait: "/videos/ceramica-ahly-reel-portrait.jpg",
+    label: "شاهد ملخص المباراة",
+  },
+};
+
+async function MatchContents({ slug }: { slug: string }) {
   const match = await getMatchByProviderId(slug);
   if (!match) notFound();
   const ratingCount = await getMatchRatingCount(match.providerEventId);
@@ -53,6 +65,7 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
         <a href={`/teams/${encodeURIComponent(arabicSlug(match.awayTeam))}`} className="font-display text-lg text-ink hover:text-lime sm:text-2xl">{match.awayTeam}</a>
       </div>
     </section>
+    {MATCH_VIDEOS[match.providerEventId] && <MatchVideoEmbed {...MATCH_VIDEOS[match.providerEventId]} title={`أهداف ${match.homeTeam} و${match.awayTeam}`} />}
     {ratingCount > 0 ? <Link href={`/ratings/matches/${encodeURIComponent(match.providerEventId)}`} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised p-4 hover:border-lime">
       <span>
         <span className="block text-xs font-bold text-ink-muted">تقييمات المباراة</span>
@@ -73,8 +86,16 @@ async function MatchContents({ params }: { params: Promise<{ slug: string }> }) 
   </div>;
 }
 
-export default function MatchPage({ params }: { params: Promise<{ slug: string }> }) {
+/**
+ * الصفحة دي بتتغذّى من سانيتی وقت الطلب، ومفيش فيها Suspense.
+ * instant=false بتسمح للـsegment إنه يحجب لحد ما البيانات توصل بدل ما الـbuild
+ * يفشل أو الصفحة تترسم فاضية.
+ */
+export const instant = false;
+
+export default async function MatchPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   return <ContentPage title="تفاصيل المباراة" active="/matches" eyebrow>
-    <Suspense fallback={<p className="rounded-xl border border-line bg-surface-raised p-5">بنحمّل تفاصيل المباراة...</p>}><MatchContents params={params} /></Suspense>
+    <MatchContents slug={slug} />
   </ContentPage>;
 }
