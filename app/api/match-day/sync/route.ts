@@ -6,6 +6,7 @@ import batch from "@/content/posts.json";
 // هدافو الدوري المصري: المصدر المجاني مش بيبعثهم، فبيتكتبوا هنا من تقارير المباريات.
 import manualScorers from "@/content/egyptian-scorers.json";
 import { resolveTeamName } from "@/lib/team-names";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -938,7 +939,8 @@ export async function GET(request: Request) {
       const row = state.get(id);
       // لو نفس ملف الكوفر اتربط قبل كده، مش بنرفعه تاني.
       if (row?.hasImage && row.coverFile === coverFile) continue;
-      const response = await fetch(`https://elmadrag.vercel.app/covers/${coverFile}`, { cache: "no-store" });
+      // نفس الدومين الرسمي (SITE_URL) مش رابط Vercel القديم، علشان الكوفرات ما تتعلقش بدومين بيتقفل.
+      const response = await fetch(`${SITE_URL}/covers/${coverFile}`, { cache: "no-store" });
       if (!response.ok) continue;
       const buffer = Buffer.from(await response.arrayBuffer());
       const asset = await client.assets.upload("image", buffer, { filename: `${post.slug}.jpg` });
