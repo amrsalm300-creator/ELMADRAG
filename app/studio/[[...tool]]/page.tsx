@@ -1,9 +1,13 @@
-import { NextStudio } from "next-sanity/studio";
-import config from "../../../sanity.config";
+import StudioClient from "./StudioClient";
 import { isSanityConfigured } from "../../../sanity/env";
 
-import type { Metadata } from "next";
-export { viewport } from "next-sanity/studio";
+import type { Metadata, Viewport } from "next";
+
+/*
+ * نفس إعدادات next-sanity/studio للـ viewport، مكتوبة هنا علشان السيرفر ميحتاجش
+ * يستورد باكدج اللوحة كلها. اللوحة محتاجة viewport-fit=cover علشان الشق اللي في الموبايل.
+ */
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 // لوحة التحكم مش صفحة عامة: مفيش فهرسة، والعنوان ثابت.
 export const metadata: Metadata = {
@@ -14,7 +18,7 @@ export const metadata: Metadata = {
 // لوحة التحكم: من هنا بتكتب المقالات وتعمل التصنيفات (على رابط /studio).
 export default function StudioPage() {
   if (!isSanityConfigured) return <SetupNotice />;
-  return <NextStudio config={config} />;
+  return <StudioClient />;
 }
 
 /** بتظهر بدل اللوحة لحد ما يتحط الـ Project ID في .env.local */
