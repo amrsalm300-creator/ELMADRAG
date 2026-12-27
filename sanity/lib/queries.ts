@@ -5,6 +5,7 @@ const postCard = /* groq */ `
   title,
   "slug": slug.current,
   excerpt,
+  canonicalUrl,
   publishedAt,
   _updatedAt,
   author,
@@ -127,6 +128,16 @@ export const POST_QUERY = defineQuery(`
 
 export const MATCH_DAYS_IN_MONTH_QUERY = defineQuery(`
   *[_type == "matchDay" && matchDate >= $start && matchDate <= $end] { "date": matchDate, status }
+`);
+
+/** مباريات نافذة أيام، بكل اللي محتاجه مقال «موعد المباراة»: الموعد والملعب والقنوات. */
+export const MATCHES_BETWEEN_QUERY = defineQuery(`
+  *[_type == "matchDay" && matchDate >= $start && matchDate <= $end] | order(kickoffAt asc) {
+    _id, providerEventId, matchDate, competition, homeTeam, awayTeam,
+    kickoffAt, status, homeScore, awayScore, liveMinute,
+    providerUpdatedAt, sourceUrl, venue, venueCity,
+    previewPublished, previewTitle, previewChannels[]{channel, commentator}
+  }
 `);
 
 export const SITEMAP_QUERY = defineQuery(`{

@@ -19,10 +19,26 @@ export const postType = defineType({
     defineField({
       name: "slug",
       title: "الرابط (slug)",
-      description: "بالإنجليزي أو أرقام، زي: salah-new-contract",
+      description: "بالإنجليزي أو أرقام، زي: salah-new-contract. مقالات «موعد مباراة …» لازم يكون فيها اسمين الفريقين والتاريخ، زي: coventry-city-chelsea-2026-12-27",
       type: "slug",
       options: { source: "title", maxLength: 96 },
-      validation: (r) => r.required(),
+      validation: (r) => r.required().custom((value, context) => {
+        // مقالات مواعيد المباريات: الرابط إنجليزي وفيه التاريخ، علشان الرابط يبقى ثابت ومقروء.
+        const title = String((context.document?.title as string | undefined) ?? "");
+        if (!/موعد\s+(?:مباراة|لقاء)/u.test(title)) return true;
+        const current = (value as { current?: string } | undefined)?.current ?? "";
+        if (!current) return true;
+        return /^[a-z0-9]+(?:-[a-z0-9]+)*-\d{4}-\d{2}-\d{2}$/u.test(current)
+          ? true
+          : "مقال موعد مباراة: الرابط لازم يكون إنجليزي وفيه اسمين الفريقين والتاريخ، زي: coventry-city-chelsea-2026-12-27";
+      }),
+    }),
+    defineField({
+      name: "canonicalUrl",
+      title: "الرابط الأساسي (canonical)",
+      description: "لو المقال ده نسخة قديمة أو مكررة من مقال تاني عن نفس المباراة، حط هنا رابط المقال الأصلي كامل (https://elmadrag.com/articles/…). جوجل بيفهرس الأصلي بس، والصفحة دي بتفضل شغالة للناس.",
+      type: "url",
+      validation: (r) => r.uri({ scheme: ["https"] }),
     }),
     defineField({
       name: "section",

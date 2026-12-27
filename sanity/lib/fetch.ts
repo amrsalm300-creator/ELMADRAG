@@ -14,6 +14,7 @@ import {
   PUBLISHED_PREVIEWS_QUERY,
   SITEMAP_QUERY,
   MATCH_DAYS_IN_MONTH_QUERY,
+  MATCHES_BETWEEN_QUERY,
   POSTS_PAGE_QUERY,
   POSTS_PAGE_COUNT_QUERY,
   MATCH_RATING_COUNT_QUERY,
@@ -114,6 +115,13 @@ export type MatchDaySummary = { date: string; status: string };
 
 export const getMatchDaysInMonth = async (start: string, end: string) =>
   sanityFetchLatest<MatchDaySummary[]>(MATCH_DAYS_IN_MONTH_QUERY, { start, end }, []);
+
+/**
+ * مباريات نافذة أيام بأسمائها العربية وبياناتها الكاملة (الملعب والقنوات).
+ * بتستخدم في ربط مقال «موعد المباراة» بالمباراة بتاعتها.
+ */
+export const getMatchesBetween = async (start: string, end: string) =>
+  (await sanityFetchLatest<MatchDayItem[]>(MATCHES_BETWEEN_QUERY, { start, end }, [])).map(toArabicMatch);
 
 export const getRecentFormMatches = async () => {
   const end = dateInCairo();

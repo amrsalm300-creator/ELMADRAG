@@ -1,5 +1,6 @@
 import { SITE, SITE_URL, absoluteUrl } from "@/lib/site";
 import { ACCOUNTABLE_EDITOR, authorPath } from "@/lib/authors";
+import { cairoIso } from "@/lib/match-article";
 
 /*
  * بيانات منظمة (Schema.org) بتساعد جوجل يفهم الصفحة: مين الناشر، المقال اتنشر امتى وكاتبه مين،
@@ -70,36 +71,71 @@ export function articleJsonLd(input: { title: string; description?: string; path
   };
 }
 
-export function matchJsonLd(input: { path: string; competition: string; homeTeam: string; awayTeam: string; kickoffAt: string; status: string; homeScore?: number; awayScore?: number; image?: string; description?: string; venue?: string; venueCity?: string }): Json {
+/**
+ * بلد المسابقة، لما المباراة نفسها مش متسجل عليها ملعب ولا مدينة.
+ * بنستخدمها كاحتياطي في location علشان الحدث يفضل صالح لجوجل من غير ما نخترع ملعب.
+ */
+const COMPETITION_COUNTRY: Record<string, { name: string; code: string }> = {
+  "الدوري المصري الممتاز": { name: "مصر", code: "EG" },
+  "الدوري الإنجليزي الممتاز": { name: "إنجلترا", code: "GB" },
+  "الدوري الإسباني": { name: "إسبانيا", code: "ES" },
+  "الدوري الإيطالي": { name: "إيطاليا", code: "IT" },
+  "الدوري الألماني": { name: "ألمانيا", code: "DE" },
+  "الدوري الفرنسي": { name: "فرنسا", code: "FR" },
+  "الدوري التركي الممتاز": { name: "تركيا", code: "TR" },
+  "الدوري السعودي": { name: "السعودية", code: "SA" },
+  "الدوري القطري": { name: "قطر", code: "QA" },
+  "الدوري الإماراتي": { name: "الإمارات", code: "AE" },
+  "الدوري البرازيلي الممتاز": { name: "البرازيل", code: "BR" },
+  "الدوري الأرجنتيني": { name: "الأرجنتين", code: "AR" },
+  "الدوري الأمريكي": { name: "الولايات المتحدة", code: "US" },
+};
+
+function matchPlace(input: { competition: string; venue?: string; venueCity?: string }): Json | null {
+  const country = COMPETITION_COUNTRY[input.competition];
+  const address = {
+    ...(input.venueCity ? { addressLocality: input.venueCity } : {}),
+    ...(country ? { addressCountry: country.code } : {}),
+  };
+  const hasAddress = Boolean(input.venueCity || country);
+  if (input.venue && hasAddress) return { "@type": "Place", name: input.venue, address: { "@type": "PostalAddress", ...address } };
+  if (input.venueCity) return { "@type": "Place", name: input.venueCity, address: { "@type": "PostalAddress", addressLocality: input.venueCity, ...(country ? { addressCountry: country.code } : {}) } };
+  if (country) return { "@type": "Place", name: country.name, address: { "@type": "PostalAddress", addressCountry: country.code } };
+  return null;
+}
+
+export function matchJsonLd(input: { path: string; competition: string; homeTeam: string; awayTeam: string; kickoffAt: string; status: string; homeScore?: number; awayScore?: number; image?: string; description?: string; venue?: string; venueCity?: string }): Json | null {
   // الحالة بتتبع الماتش نفسه: المؤجلة EventPostponed، والملغية EventCancelled،
-  // واللي خلصت مابنكتبلهاش حالة خالص لأنها مش حدث قادم.
+  // والباقي EventScheduled (الماتش اللي خلص كان مجدول زي ما اتعمل).
   const eventStatus = input.status === "postponed"
     ? "https://schema.org/EventPostponed"
     : input.status === "canceled" || input.status === "cancelled"
       ? "https://schema.org/EventCancelled"
-      : input.status === "finished"
-        ? undefined
-        : "https://schema.org/EventScheduled";
+      : "https://schema.org/EventScheduled";
+  // المكان شرط في نتايج جوجل للأحداث: بنكتب الملعب لو موجود، وإلا المدينة،
+  // وإلا بلد المسابقة. لو مفيش أي واحد فيهم مابنطلعش حدث ناقص.
+  const location = matchPlace(input);
+  if (!location) return null;
   return {
     "@context": "https://schema.org",
     "@type": "SportsEvent",
+    "@id": `${absoluteUrl(input.path)}#event`,
     name: `${input.homeTeam} ضد ${input.awayTeam}`,
     description: input.description ?? `${input.competition}: ${input.homeTeam} ضد ${input.awayTeam}`,
     url: absoluteUrl(input.path),
-    startDate: input.kickoffAt,
-    ...(eventStatus ? { eventStatus } : {}),
+    startDate: cairoIso(input.kickoffAt),
+    eventStatus,
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     sport: "Soccer",
-    image: input.image ? [input.image] : undefined,
-    // المنظّم هو المسابقة نفسها، والملعب مش في بياناتنا فمش بنكتبه.
+    ...(input.image ? { image: [input.image] } : {}),
     organizer: { "@type": "SportsOrganization", name: input.competition },
-    // المكان بنكتبه بس لما الملعب يبقى موجود في بيانات الماتش؛ مش بنخترع ملعب.
-    ...(input.venue
-      ? { location: { "@type": "Place", name: input.venue, ...(input.venueCity ? { address: { "@type": "PostalAddress", addressLocality: input.venueCity } } : {}) } }
-      : {}),
+    location,
     homeTeam: { "@type": "SportsTeam", name: input.homeTeam },
     awayTeam: { "@type": "SportsTeam", name: input.awayTeam },
-    competitor: [{ "@type": "SportsTeam", name: input.homeTeam }, { "@type": "SportsTeam", name: input.awayTeam }],
-    // مفيش ملعب في بياناتنا، فمش بنكتب مكان من عندنا.
+    competitor: [
+      { "@type": "SportsTeam", name: input.homeTeam },
+      { "@type": "SportsTeam", name: input.awayTeam },
+    ],
   };
 }
 
