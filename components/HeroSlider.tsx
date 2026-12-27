@@ -126,8 +126,10 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
             اقرأ المقال
           </Link>
         </div>
+        {/* min-w-0 وflex-1 على الأزرار: عشر نقط بعرض ٣٦px مش بتدخل في عرض الموبايل،
+            فبتوسّع الصفحة كلها وتخليها تتزحزح. بتقصر مع بعضها بدل ما تطلع بره الشاشة. */}
         {posts.length > 1 && (
-          <div className="flex w-full items-center" aria-label="اختيار مقال">
+          <div className="flex w-full min-w-0 items-center" aria-label="اختيار مقال">
             {posts.map((item, itemIndex) => (
               <button
                 key={item._id}
@@ -135,8 +137,9 @@ export function HeroSlider({ posts }: { posts: PostCard[] }) {
                 aria-label={`المقال ${itemIndex + 1}: ${item.title}`}
                 aria-pressed={itemIndex === index}
                 onClick={() => select(itemIndex)}
-                // مساحة الضغط ٣٦ بكسل حوالين النقطة علشان تتداس بسهولة على الموبايل، والنقطة نفسها بتفضل صغيرة.
-                className="group grid h-9 min-w-9 place-items-center px-1"
+                // مساحة الضغط ٣٦ بكسل حوالين النقطة علشان تتداس بسهولة، وبتقصر لـ٢٩ على الموبايل
+                // الضيق علشان الصف كله يدخل في عرض الشاشة من غير ما يزوّد عرض الصفحة. النقطة نفسها بتفضل صغيرة.
+                className="group grid h-9 min-w-0 max-w-9 flex-1 place-items-center px-0.5"
               >
                 <span aria-hidden="true" className={`block h-2.5 rounded-full transition-all ${itemIndex === index ? "w-7 bg-lime" : "w-2.5 bg-ink/40 group-hover:bg-ink/70"}`} />
               </button>
