@@ -9,6 +9,8 @@ type SeoInput = {
   image?: string;
   type?: "website" | "article";
   noindex?: boolean;
+  /** رابط أساسي بديل (canonical) لما الصفحة تكون نسخة من مقال تاني. */
+  canonical?: string;
 };
 
 /**
@@ -38,17 +40,19 @@ export function seoDescription(text: string) {
   return clip(text.replace(/\s+/gu, " ").trim(), DESCRIPTION_MAX);
 }
 
-export function pageMetadata({ title: rawTitle, description: rawDescription, path, image, type = "website", noindex = false }: SeoInput): Metadata {
+export function pageMetadata({ title: rawTitle, description: rawDescription, path, image, type = "website", noindex = false, canonical }: SeoInput): Metadata {
   const title = seoTitle(rawTitle);
   const bare = rawTitle.endsWith(SUFFIX) ? rawTitle.slice(0, -SUFFIX.length) : rawTitle;
   // كل صفحة لازم يبقى ليها وصف؛ لو الصفحة ماادتش وصف بنكتب وصف عام من عنوانها.
   const description = seoDescription(rawDescription?.trim() || `${bare} على المدرج: أخبار الكورة ونتايج الماتشات والتقييمات والتحليلات من مكان المشجع.`);
   const url = absoluteUrl(path);
+  // الحقل في سانيتی بيكسب لما يتحدد: مقالين عن نفس المباراة مايتنافروش على نفس الكلمة.
+  const canonicalPath = canonical?.trim() || path;
   const images = image ? [{ url: image, alt: title }] : [DEFAULT_OG_IMAGE];
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: canonicalPath },
     openGraph: { type, url, title, description, siteName: "المدرج", locale: "ar_EG", images },
     twitter: { card: "summary_large_image", title, description, images: images.map((item) => item.url) },
     // max-image-preview:large هو اللي بيخلي Discover وبحث جوجل ياخدوا صور كبيرة؛
