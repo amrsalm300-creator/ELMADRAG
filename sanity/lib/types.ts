@@ -42,6 +42,8 @@ export type PostCard = {
   title: string;
   slug: string;
   excerpt?: string;
+  /** رابط أساسي بديل لمقال مكرر (نسخة قديمة من نفس الخبر). */
+  canonicalUrl?: string;
   publishedAt: string;
   _updatedAt?: string;
   author?: string;
