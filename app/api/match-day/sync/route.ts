@@ -9,6 +9,7 @@ import { resolveTeamName } from "@/lib/team-names";
 import { SITE_URL } from "@/lib/site";
 import { publishStandings, STANDINGS_MIN_MATCHES } from "@/lib/standings-publish";
 import dateOverrides from "@/content/match-date-overrides.json";
+import { withVenueOverride } from "@/lib/match-venue";
 
 /**
  * مزامنة مواعيد المباريات من ESPN (مصدر عام مجاني) إلى Sanity.
@@ -713,6 +714,18 @@ export async function GET(request: Request) {
     dateOverridesApplied += 1;
   }
 
+  // تصحيحات الملاعب (content/match-venue-overrides.json): المزوّد بيبعت ملعب فاضي للدوري المصري،
+  // والتصحيح بيتطبق قبل الكتابة علشان المزامنة ما تمسحهوش في التشغيل اللي بعده.
+  let venueOverridesApplied = 0;
+  for (const document of documents) {
+    const corrected = withVenueOverride(document);
+    if (corrected.venue && corrected.venue !== document.venue) {
+      document.venue = corrected.venue;
+      document.venueCity = corrected.venueCity;
+      venueOverridesApplied += 1;
+    }
+  }
+
   const existing = await client.fetch<{ _id: string; providerEventId: string; matchDate?: string; status?: string; homeScore?: number; awayScore?: number; kickoffAt?: string; scorers?: Scorer[] }[]>(
     `*[_type == "matchDay" && matchDate >= $start && matchDate <= $end]{ _id, providerEventId, matchDate, status, homeScore, awayScore, kickoffAt, scorers }`,
     { start, end },
@@ -840,6 +853,7 @@ export async function GET(request: Request) {
     stored: documents.length,
     removed,
     dateOverridesApplied,
+    venueOverridesApplied,
     days,
   });
 }
