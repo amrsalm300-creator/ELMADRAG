@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { arabicCompetitionName, arabicTeamName, dateInCairo, offsetDate } from "@/lib/match-day";
 import { client } from "./client";
+import { withVenueOverride } from "@/lib/match-venue";
 import { isSanityConfigured } from "../env";
 import {
   CATEGORIES_QUERY,
@@ -102,7 +103,7 @@ function parseStandingsRows(article: StandingsArticle): StandingsRow[] | null {
 
 // كل اسم فريق بيتحوّل للعربي في سياق مسابقته، عشان الأسماء الملتبسة تتحل صح.
 const toArabicMatch = (match: MatchDayItem): MatchDayItem => ({
-  ...match,
+  ...withVenueOverride(match),
   competition: arabicCompetitionName(match.competition),
   homeTeam: arabicTeamName(match.homeTeam, match.competition),
   awayTeam: arabicTeamName(match.awayTeam, match.competition),
