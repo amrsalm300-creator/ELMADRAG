@@ -66,10 +66,12 @@ async function PreviewArticle({ params }: { params: Promise<{ slug: string }> })
 
   const path = `/matches/${encodeURIComponent(match.providerEventId)}/preview`;
   const image = match.previewImage?.asset ? urlFor(match.previewImage).width(1200).height(630).url() : undefined;
+  // المعاينة كانت بتطلع من غير location (الملعب مش متمرر) فجوجل كان بيرفض الحدث.
+  const event = matchJsonLd({ path, competition: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoffAt: match.kickoffAt, status: match.status, venue: match.venue, venueCity: match.venueCity, image, description: `${match.homeTeam} × ${match.awayTeam} · ${match.competition} · ${kickoff}` });
   return <article className="mx-auto max-w-3xl space-y-6">
     <JsonLd data={[
       articleJsonLd({ title: match.previewTitle, description: `${match.homeTeam} × ${match.awayTeam} · ${match.competition} · ${kickoff}`, path, image, publishedAt: match.providerUpdatedAt ?? match.kickoffAt, section: "مواعيد المباريات" }),
-      matchJsonLd({ path, competition: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoffAt: match.kickoffAt, status: match.status, image }),
+      ...(event ? [event] : []),
     ]} />
     <nav aria-label="مسار الصفحة" className="flex flex-wrap items-center gap-1 text-sm text-ink-muted">
       <Link href="/matches" className="hover:text-lime">المباريات</Link>
