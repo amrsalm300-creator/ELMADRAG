@@ -40,6 +40,8 @@ type CompetitionConfig = {
   slug: string;
   source: string;
   sourceUrl: string;
+  /** أقل عدد نتايج نقبل نحسب منها جدول المسابقة دي. */
+  minMatches: number;
 };
 
 const COMPETITIONS: Record<string, CompetitionConfig> = {
@@ -50,11 +52,22 @@ const COMPETITIONS: Record<string, CompetitionConfig> = {
     slug: "standings-egypt-2026",
     source: "نتايج المباريات المحفوظة في سانيتی",
     sourceUrl: "https://elmadrag.com/matches",
+    minMatches: 90,
+  },
+  england: {
+    competition: "الدوري الإنجليزي الممتاز",
+    key: "england",
+    title: "ترتيب الدوري الإنجليزي موسم 2026/2027",
+    slug: "standings-england-2026",
+    source: "نتايج المباريات المحفوظة في سانيتی",
+    sourceUrl: "https://elmadrag.com/matches",
+    minMatches: 160,
   },
 };
 
 /** أقل عدد نتايج محفوظة نقبل نحسب منها جدول. أقل من كده الجدول بيطلع ناقص. */
 export const STANDINGS_MIN_MATCHES = 90;
+export const STANDINGS_MIN_MATCHES_ENGLAND = 160;
 
 export function isKnownCompetition(key: string): boolean {
   return Boolean(COMPETITIONS[key]);
@@ -107,7 +120,7 @@ export async function publishStandings(options: StandingsPublishOptions = {}): P
   const computeMs = Date.now() - computeStart;
 
   // مش بننشر جدول ناقص: لو النتايج المحفوظة أقل من الحد، بنرجّع الأرقام من غير كتابة.
-  const minMatches = options.minMatches ?? STANDINGS_MIN_MATCHES;
+  const minMatches = options.minMatches ?? config.minMatches;
   const complete = stored.length >= minMatches;
   const shouldPublish = options.publish === true && complete && table.length > 0;
 
