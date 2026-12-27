@@ -162,7 +162,9 @@ export function channelFromExcerpt(excerpt?: string): string | null {
   const found = [...excerpt.matchAll(/(?:^|[\s،,])(?:على|via)\s+([^،.\n؛;]+)/gu)].map((match) => match[1].trim());
   // من الآخر للأول: آخر ذكر للقناة هو اللي بيكمل الجملة، وأول «على» غالبًا الملعب.
   for (const value of found.reverse()) {
-    const clean = value.replace(/\s+/gu, " ").slice(0, 60);
+    const clean = value.replace(/\s+/gu, " ").trim();
+    // اسم قناة مش جملة: أي حاجة طويلة دي غالبًا باقي سطر من المقدمة، فبنسيبها.
+    if (clean.length > 40) continue;
     if (BROADCASTER.test(clean) && !NOT_A_CHANNEL.test(clean)) return clean;
   }
   return null;
