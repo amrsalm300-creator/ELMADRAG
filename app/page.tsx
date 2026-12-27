@@ -29,10 +29,12 @@ async function HeroAndMatches() {
   ]);
   return (
     <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:[direction:ltr]">
-      <div dir="rtl"><HeroSlider posts={latestPosts} /></div>
+      {/* min-w-0 على أبناء الجريد: من غيرها العمود بيتوسّع لعرض المحتوى الأصغر اللي جواه
+          (صف نقط الهيرو) فالصفحة تبقى أوسع من الشاشة وتتزحزح على الموبايل. */}
+      <div dir="rtl" className="min-w-0"><HeroSlider posts={latestPosts} /></div>
       {/* البانل بيتقاس على ارتفاع الهيرو بالظبط: الخانة بتاخد ارتفاع الصف من الهيرو،
           والبانل جواها مطلق فمش بيزود الصف طول، فمفيش مستطيل فاضي جنب الهيرو. */}
-      <div dir="rtl" className="relative">
+      <div dir="rtl" className="relative min-w-0">
         <div className="lg:absolute lg:inset-0">
           <MatchesPanel window={{ dates, yesterday, today, tomorrow }} />
         </div>
