@@ -151,13 +151,21 @@ export function matchChannels(match: MatchDayItem): string | null {
 
 /**
  * لو المباراة مش متسجل عليها قنوات، بناخد القناة من مقدمة المقال اللي كتبها المحرر
- * («... على beIN Sports 1»). مابنخترعش قناة من عندنا.
+ * («... على beIN Sports 1»). مابنخترعش قناة من عندنا، ومابناخدش أي حاجة بعد «على»
+ * على إنها قناة: «على أولد ترافورد» ملعب مش قناة، فبنقبل بس اللي شكله قناة.
  */
+const BROADCASTER = /(?:be\s*in|bein|ssc|mbc|starz|شاهد|سبورت|sport|قناه|قناة|\bhd\b|دبي|أبوظبي|abu ?dhabi|ad sport|نايل|اون|أون|on sport|time sport|dmc)/iu;
+const NOT_A_CHANNEL = /(?:ملعب|استاد|ستاد|arena|stadium|park|قاعه|صاله)/iu;
+
 export function channelFromExcerpt(excerpt?: string): string | null {
   if (!excerpt) return null;
-  const match = excerpt.match(/(?:^|[\s،,])(?:على|via)\s+([^،.\n؛;]+)/u);
-  const value = match?.[1]?.trim();
-  return value ? value.replace(/\s+/gu, " ").slice(0, 60) : null;
+  const found = [...excerpt.matchAll(/(?:^|[\s،,])(?:على|via)\s+([^،.\n؛;]+)/gu)].map((match) => match[1].trim());
+  // من الآخر للأول: آخر ذكر للقناة هو اللي بيكمل الجملة، وأول «على» غالبًا الملعب.
+  for (const value of found.reverse()) {
+    const clean = value.replace(/\s+/gu, " ").slice(0, 60);
+    if (BROADCASTER.test(clean) && !NOT_A_CHANNEL.test(clean)) return clean;
+  }
+  return null;
 }
 
 export function channelFor(match: MatchDayItem, excerpt?: string): string | null {
