@@ -9,11 +9,50 @@ import { absoluteUrl } from "@/lib/site";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballNav } from "@/components/FootballNav";
 import { KindArticles } from "@/components/KindArticles";
-import { footballTypeTitle, isFootballType, leagueTitle, teamTitle } from "@/lib/taxonomy";
+import { listingMeta, POST_POOL } from "@/lib/listings";
+import { filterByKind, footballTypeTitle, isFootballType, leagueTitle, teamTitle } from "@/lib/taxonomy";
+import { getLatestPosts } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = pageMetadata({ title: "أخبار الكرة | المدرج", description: "آخر أخبار الكورة المصرية والعربية والعالمية أول بأول: الأهلي والزمالك والمنتخب والدوريات الكبرى، من مكان المشجع.", path: "/articles" });
+const TITLE = "أخبار الكرة | المدرج";
+const DESCRIPTION = "آخر أخبار الكورة المصرية والعربية والعالمية أول بأول: الأهلي والزمالك والمنتخب والدوريات الكبرى، من مكان المشجع.";
 
 type Params = { page?: string; type?: string; team?: string; league?: string };
+
+/**
+ * نفس قواعد الصفحة: الباراميتر الصالح اللي عليه محتوى بيتفهرس ويعمل canonical لنفسه،
+ * والقيمة اللي مش موجودة أو القائمة الفاضية أو الصفحة اللي بعد آخر صفحة بترجع noindex,follow.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+  const params = await searchParams;
+  const typeParam = params.type?.trim() || null;
+  const teamParam = params.team?.trim() || null;
+  const leagueParam = params.league?.trim() || null;
+  const type = isFootballType(typeParam) ? typeParam : null;
+  const team = (type === "ratings" || type === "analysis") && teamTitle(teamParam) ? teamParam : null;
+  const league = type === "leagues" && leagueTitle(leagueParam) ? leagueParam : null;
+
+  const query = new URLSearchParams();
+  if (type) query.set("type", type);
+  if (team) query.set("team", team);
+  if (league) query.set("league", league);
+  const basePath = query.size ? `/articles?${query}` : "/articles";
+
+  // باراميتر اتكتب في الرابط بس مش صالح (نوع مش معروف، فريق مش موجود، دوري مش موجود،
+  // أو فريق مع نوع مش بيستخدم الفريق) = صفحة غير صالحة، مش نسخة من /articles.
+  if ((typeParam && !type) || (teamParam && !team) || (leagueParam && !league)) {
+    return pageMetadata({ title: TITLE, description: DESCRIPTION, path: basePath, noindex: true });
+  }
+
+  const heading = [footballTypeTitle(type) ?? "أخبار الكرة", teamTitle(team), leagueTitle(league)].filter(Boolean).join(" · ");
+  const posts = filterByKind(await getLatestPosts(POST_POOL), { section: "football", type, team, league });
+  const listing = listingMeta({ basePath, pageParam: params.page, count: posts.length, canonicalBase: "/articles" });
+  return pageMetadata({
+    title: `${heading} | المدرج`,
+    description: query.size ? `${heading} على المدرج: آخر الأخبار والتحليلات والتقييمات أول بأول.` : DESCRIPTION,
+    path: listing.path,
+    noindex: listing.noindex,
+  });
+}
 
 async function PublishedArticles({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
