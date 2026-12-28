@@ -14,6 +14,7 @@ import { ArticleGrid } from "@/components/Articles";
 import { BIG_TEAMS, filterByKind } from "@/lib/taxonomy";
 import { getLatestPosts, getAllPlayerMatches, getRecentFormMatches, getSeasonPlayerRatings } from "@/sanity/lib/fetch";
 import { CURRENT_SEASON, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
+import { teamHasRealContent } from "@/lib/seo-indexing";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug: routeSlug } = await params;
@@ -24,6 +25,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${name}: الفورمة وتقييم اللاعبين ${CURRENT_SEASON} | المدرج`,
     description: `صفحة ${name} على المدرج: فورمة آخر المباريات ونتايجها، وتقييمات لاعبي ${name} التراكمية في موسم ${CURRENT_SEASON}، وآخر التحليلات.`,
     path: `/teams/${encodeURIComponent(slug)}`,
+    // صفحات الفرق لسه من غير نص مكتوب، فبتفضل noindex,follow ومش في خريطة الموقع.
+    // الشرط في lib/seo-indexing.ts (teamHasRealContent).
+    noindex: !teamHasRealContent(),
   });
 }
 
