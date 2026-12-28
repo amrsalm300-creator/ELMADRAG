@@ -4,8 +4,20 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { ContentPage } from "@/components/ContentPage";
 import { KindArticles } from "@/components/KindArticles";
+import { listingMeta, POST_POOL } from "@/lib/listings";
+import { filterByKind } from "@/lib/taxonomy";
+import { getLatestPosts } from "@/sanity/lib/fetch";
 
-export const metadata: Metadata = pageMetadata({ title: "ألعاب أخرى | المدرج", description: "أخبار التنس وكرة اليد والطائرة والسلة وكل الرياضات غير الكرة.", path: "/other-sports" });
+const TITLE = "ألعاب أخرى | المدرج";
+const DESCRIPTION = "أخبار التنس وكرة اليد والطائرة والسلة وكل الرياضات غير الكرة.";
+
+/** نفس قاعدة القوائم: صفحة بعد آخر صفحة أو قائمة فاضية = noindex,follow، والباقي canonical لنفسه. */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ page?: string }> }): Promise<Metadata> {
+  const { page: pageParam } = await searchParams;
+  const posts = filterByKind(await getLatestPosts(POST_POOL), { section: "other" });
+  const listing = listingMeta({ basePath: "/other-sports", pageParam, count: posts.length });
+  return pageMetadata({ title: TITLE, description: DESCRIPTION, path: listing.path, noindex: listing.noindex });
+}
 
 /** الألعاب الأخرى من غير تصنيفات جوّاها: كل مقالاتها في قائمة واحدة، الأحدث الأول. */
 async function OtherSportsContents({ searchParams }: { searchParams: Promise<{ page?: string }> }) {

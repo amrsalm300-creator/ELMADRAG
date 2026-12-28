@@ -15,7 +15,22 @@ import { getMatchDay, getMatchDaysInMonth, getPublishedPreviews } from "@/sanity
 import { urlFor } from "@/sanity/lib/image";
 import type { MatchDayItem } from "@/lib/match-day";
 
-export const metadata: Metadata = pageMetadata({ title: "المباريات: النتائج والمواعيد | المدرج", description: "مواعيد مباريات النهارده وبكره ونتايجها بتوقيت القاهرة، والقنوات الناقلة ومعاينات أهم الماتشات.", path: "/matches" });
+const TITLE = "المباريات: النتائج والمواعيد | المدرج";
+const DESCRIPTION = "مواعيد مباريات النهارده وبكره ونتايجها بتوقيت القاهرة، والقنوات الناقلة ومعاينات أهم الماتشات.";
+
+/**
+ * الميتاداتا بتتبني من نفس باراميتر اليوم اللي الصفحة بتعرضه:
+ * اليوم اللي فيه مباريات بيتفهرس ويعمل canonical لنفسه، واليوم الفاضي أو التاريخ
+ * الغلط بترجع noindex,follow. نهارده نفسه هو نفس محتوى /matches فكانونيكاله للأصل.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ date?: string }> }): Promise<Metadata> {
+  const { date: dateParam } = await searchParams;
+  if (!dateParam) return pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/matches" });
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(dateParam)) return pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/matches", noindex: true });
+  if (dateParam === dateInCairo()) return pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/matches" });
+  const matches = await getMatchDay(dateParam);
+  return pageMetadata({ title: TITLE, description: DESCRIPTION, path: `/matches?date=${dateParam}`, noindex: matches.length === 0 });
+}
 
 const arabic = new Intl.NumberFormat("ar-EG");
 const monthFmt = new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", month: "long", year: "numeric" });
