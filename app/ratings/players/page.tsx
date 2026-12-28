@@ -10,9 +10,27 @@ import { RatingsNav } from "@/components/RatingsNav";
 import { arabicTeamName } from "@/lib/match-day";
 import { arabicPlayerName } from "@/lib/player-names";
 import { getAllPlayerMatches } from "@/sanity/lib/fetch";
+import { listingMeta } from "@/lib/listings";
 import { CURRENT_SEASON, SEASONS, seasonFromSlug, seasonSlug, withRunningTotals } from "@/lib/ratings/season";
 
-export const metadata: Metadata = pageMetadata({ title: "تقييمات اللاعبين | المدرج", description: "تقييم تراكمي لكل لاعب من مبارياته في الموسم.", path: "/ratings/players" });
+const TITLE = "تقييمات اللاعبين | المدرج";
+const DESCRIPTION = "تقييم تراكمي لكل لاعب من مبارياته في الموسم.";
+/** عدد اللاعبين في صفحة واحدة. */
+const PLAYERS_PAGE_SIZE = 100;
+
+/**
+ * الموسم الحالي هو الأصل (/ratings/players من غير باراميتر)، وأي موسم تاني ليه رابطه.
+ * كل صفحة في الترقيم بتعمل canonical لنفسها، والصفحة اللي بعد آخر صفحة بترجع noindex,follow.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ season?: string; page?: string }> }): Promise<Metadata> {
+  const { season: seasonParam, page: pageParam } = await searchParams;
+  const season = seasonFromSlug(seasonParam);
+  const rows = await getAllPlayerMatches(season);
+  const players = new Set(rows.map((row) => row.playerId)).size;
+  const basePath = season === CURRENT_SEASON ? "/ratings/players" : `/ratings/players?season=${seasonSlug(season)}`;
+  const listing = listingMeta({ basePath, pageParam, count: players, pageSize: PLAYERS_PAGE_SIZE });
+  return pageMetadata({ title: TITLE, description: DESCRIPTION, path: listing.path, noindex: listing.noindex });
+}
 
 async function PlayersIndex({ searchParams }: { searchParams: Promise<{ season?: string; page?: string }> }) {
   const { season: seasonParam, page: pageParam } = await searchParams;
